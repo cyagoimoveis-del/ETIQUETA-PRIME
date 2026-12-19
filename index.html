@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -132,6 +133,17 @@ tr:last-child td{border-bottom:none}
 .modal .acts{display:flex;justify-content:flex-end;gap:8px}
 .sync{flex:none;font-size:12px;font-weight:700;text-align:center;padding:7px 8px;border-radius:7px;margin-top:auto;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)}
 .sync.db{color:#8CFFB8}.sync.err{color:#FFB3B5}
+.auth{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;overflow:auto;background-color:var(--blue);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 7px,rgba(0,0,0,.12) 7px 14px)}
+.auth.show{display:flex}
+.auth-box{background:var(--panel);border-radius:14px;border-top:6px solid var(--red);padding:26px 24px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.auth-logo{display:flex;justify-content:center;margin-bottom:8px}
+.auth-logo .logo{--lp:var(--h);--tc:#E5252A;font-size:34px}
+.auth-sub{text-align:center;font-size:11px;font-weight:700;letter-spacing:.25em;color:var(--muted);margin-bottom:10px}
+.auth-box label{display:block;font-size:12.5px;font-weight:700;margin:12px 0 4px;color:var(--h)}
+.auth-box input{width:100%}
+.auth-err{color:var(--danger);font-size:13px;min-height:18px;margin-top:10px}
+.auth-box .btn{width:100%;margin-top:6px;justify-content:center}
+.who{font-size:11.5px;color:rgba(255,255,255,.7);text-align:center;margin-top:8px;word-break:break-all}
 .wall{flex:none;margin:14px -14px -18px;height:46px;display:flex;flex-direction:column}
 .wall i{flex:1;display:block;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 6px,rgba(0,0,0,.16) 6px 12px)}
 .wall .r{background-color:var(--red)}
@@ -172,6 +184,16 @@ tr:last-child td{border-bottom:none}
 </style>
 </head>
 <body>
+<div id="auth" class="auth">
+  <form class="auth-box" id="auth-form">
+    <div class="auth-logo"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div></div>
+    <div class="auth-sub">ETIQUETA PRO · ENTRAR</div>
+    <label for="auth-email">E-mail</label><input id="auth-email" type="email" autocomplete="username" required>
+    <label for="auth-pass">Senha</label><input id="auth-pass" type="password" autocomplete="current-password" required>
+    <div class="auth-err" id="auth-err"></div>
+    <button class="btn btn-accent" id="auth-btn" type="submit">Entrar</button>
+  </form>
+</div>
 <div id="app">
   <nav class="sidebar" id="sidebar">
     <div class="brand"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
@@ -181,7 +203,9 @@ tr:last-child td{border-bottom:none}
     <button class="nav-item" data-view="planilha">▤ Planilha</button>
     <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
     <div id="sync" class="sync local">○ Só neste aparelho</div>
+    <div id="who" class="who"></div>
     <div class="sidebar-foot">
+      <button id="btn-logout" style="display:none">Sair da conta</button>
       <button id="btn-export">Exportar backup (.json)</button>
       <button id="btn-import">Importar backup</button>
       <input type="file" id="file-import" accept=".json" style="display:none">
@@ -192,6 +216,16 @@ tr:last-child td{border-bottom:none}
 </div>
 <div id="modal-root"></div>
 <div class="toast" id="toast"></div>
+<script>
+/* ===== CONFIGURAÇÃO DO SUPABASE =====
+   Cole abaixo a URL do projeto e a chave "anon" (também chamada "publishable").
+   Ela é pública por natureza: quem protege os dados são o login e as regras (RLS) do banco.
+   NUNCA cole aqui a chave "service_role" ou "secret". */
+window.APP_CONFIG={
+  SUPABASE_URL:'https://zrxpabijtdftvlbqnxhg.supabase.co',        // ex.: https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY:'sb_publishable_pSSY0W5GuUNQp1aA3jNNug_3ykCP3I3'    // ex.: eyJhbGciOi... (chave anon/publishable)
+};
+</script>
 <script>
 const KEY='etiquetapro.labels.v1', BKEY='etiquetapro.lastbackup';
 let labels=[];
@@ -206,73 +240,128 @@ let printInit=false;
 let showAllPrint=false; try{ showAllPrint=localStorage.getItem('etiquetapro.showprinted')==='1'; }catch(e){}
 function setShowAll(v){ showAllPrint=v; try{ localStorage.setItem('etiquetapro.showprinted',v?'1':'0'); }catch(e){} }
 
-function cacheLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(labels)); }catch(e){ toast('Não foi possível salvar localmente.'); } }
-function save(){ labels.forEach(l=>{ if(!l.id) l.id=uid(); }); cacheLocal(); syncUp(); }
+function cacheLocal(){ if(SB_OK) return; try{ localStorage.setItem(KEY, JSON.stringify(labels)); }catch(e){ toast('Não foi possível salvar localmente.'); } }
+function save(){ labels.forEach(l=>{ if(!l.id) l.id=uid(); if(!l.criadoEm) l.criadoEm=new Date().toISOString(); }); cacheLocal(); syncUp(); }
 
-/* ===== Banco de dados compartilhado ===== */
-let db=null, syncing=false, dirty=false, firstSnap=true, warnedErr=false;
-const synced=new Map(), MIG='etiquetapro.migrated';
-const did=id=>String(id).replace(/[^\w.~:@+-]/g,'_');
-function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(l.id)===JSON.stringify(l)); }
-function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco compartilhado',local:'○ Só neste aparelho',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
+/* ===== Supabase: banco online + login ===== */
+const CFG=window.APP_CONFIG||{};
+const SB_OK=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&/^https?:\/\//.test(CFG.SUPABASE_URL)&&window.supabase);
+const MIG='etiquetapro.migrated';
+let sb=null, channel=null, pollTimer=null, fetchTimer=null, started=null;
+let syncing=false, dirty=false, needRefetch=false, loaded=false, warnedErr=false;
+const synced=new Map();
+const toRow=l=>{ const d=new Date(l.criadoEm); return {id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString()}; };
+const fromRow=r=>({id:r.id,nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor||'',quantidade:r.quantidade,status:r.status,criadoEm:new Date(r.criado_em).toISOString()});
+const sig=l=>JSON.stringify(fromRow(toRow(l)));
+function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
+function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
 function refreshAfterRemote(){
   if(view==='criar'||view==='importar') return;
   const a=document.activeElement;
   if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
   render();
 }
+async function fetchAll(){
+  const out=[];
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from('labels').select('*').order('criado_em',{ascending:true}).range(from,from+999);
+    if(error) throw error; out.push(...data); if(data.length<1000) break;
+  }
+  return out.map(fromRow);
+}
+function maybeMigrate(){
+  let raw=null; try{ if(localStorage.getItem(MIG)==='1') return; raw=localStorage.getItem(KEY); localStorage.setItem(MIG,'1'); }catch(e){ return; }
+  let local=[]; try{ local=raw?JSON.parse(raw):[]; }catch(e){}
+  const codes=new Set(labels.map(l=>String(l.codigo)));
+  const extra=local.filter(l=>l&&l.nome&&l.codigo&&!codes.has(String(l.codigo)));
+  if(!extra.length) return;
+  confirmModal('Enviar etiquetas deste aparelho','Encontrei '+extra.length+' etiqueta(s) salvas só neste aparelho. Enviar para o banco online para todos verem?',()=>{
+    extra.forEach(l=>{ if(!l.id) l.id=uid(); labels.push(l); }); save(); render();
+  });
+}
+async function loadRemote(first){
+  try{
+    const remote=await fetchAll();
+    if(!first&&(syncing||!sameAsRemote())){ needRefetch=true; return; }
+    synced.clear(); remote.forEach(r=>synced.set(String(r.id),sig(r)));
+    labels=remote;
+    if(first){ loaded=true; maybeMigrate(); }
+    setSync('db'); refreshAfterRemote();
+  }catch(e){ setSync('err'); toast('Não foi possível carregar o banco: '+(e.message||e)); }
+}
 async function syncUp(){
-  if(!db) return;
+  if(!sb||!loaded) return;
   if(syncing){ dirty=true; return; }
   syncing=true; setSync('sync');
   try{
     do{
       dirty=false;
-      const cur=new Map(labels.map(l=>[l.id,JSON.stringify(l)]));
-      const ups=[...cur].filter(([id,j])=>synced.get(id)!==j);
-      for(let i=0;i<ups.length;i+=10){
-        await Promise.all(ups.slice(i,i+10).map(async([id,j])=>{ await db.doc('labels/'+did(id)).set(JSON.parse(j)); synced.set(id,j); }));
+      const cur=new Map(labels.map(l=>[String(l.id),l]));
+      const ups=[...cur].filter(([id,l])=>synced.get(id)!==sig(l));
+      for(let i=0;i<ups.length;i+=100){
+        const chunk=ups.slice(i,i+100);
+        const {error}=await sb.from('labels').upsert(chunk.map(([,l])=>toRow(l)),{onConflict:'id'});
+        if(!error){ chunk.forEach(([id,l])=>synced.set(id,sig(l))); continue; }
+        if(error.code!=='23505') throw error;
+        for(const [id,l] of chunk){   // código repetido: testa um a um
+          const r=await sb.from('labels').upsert(toRow(l),{onConflict:'id'});
+          if(!r.error){ synced.set(id,sig(l)); }
+          else if(r.error.code==='23505'){ labels=labels.filter(x=>String(x.id)!==id); toast('O código '+l.codigo+' já existe no banco. Etiqueta descartada.'); refreshAfterRemote(); }
+          else throw r.error;
+        }
       }
       const gone=[...synced.keys()].filter(id=>!cur.has(id));
-      for(let i=0;i<gone.length;i+=10){
-        await Promise.all(gone.slice(i,i+10).map(async id=>{ await db.doc('labels/'+did(id)).delete(); synced.delete(id); }));
+      for(let i=0;i<gone.length;i+=100){
+        const ids=gone.slice(i,i+100);
+        const {error}=await sb.from('labels').delete().in('id',ids);
+        if(error) throw error; ids.forEach(id=>synced.delete(id));
       }
     }while(dirty);
     warnedErr=false; setSync('db');
   }catch(e){
     setSync('err');
-    if(!warnedErr){ warnedErr=true; toast('Não foi possível gravar no banco. Seus dados continuam salvos neste aparelho.'); }
-  }finally{ syncing=false; }
+    if(!warnedErr){ warnedErr=true; toast('Não foi possível gravar no banco: '+(e.message||e)); }
+  }finally{
+    syncing=false;
+    if(needRefetch){ needRefetch=false; loadRemote(false); }
+  }
 }
-async function initDb(){
-  let d=null; try{ d=(window.claude&&claude.use)? await claude.use('db') : null; }catch(e){ d=null; }
-  if(!d){ setSync('local'); return; }
-  db=d; setSync('sync');
-  db.collection('labels').onSnapshot(snap=>{
-    const fromCache=snap.metadata&&snap.metadata.fromCache;
-    const remote=snap.docs.map(x=>x.data()).filter(r=>r&&r.id);
-    if(firstSnap){
-      if(fromCache && !remote.length) return;
-      firstSnap=false;
-      let migrated=false; try{ migrated=localStorage.getItem(MIG)==='1'; }catch(e){}
-      const ids=new Set(remote.map(r=>r.id)), codes=new Set(remote.map(r=>r.codigo));
-      const extra=migrated?[]:labels.filter(l=>!ids.has(l.id)&&!codes.has(l.codigo));
-      synced.clear(); remote.forEach(r=>synced.set(r.id,JSON.stringify(r)));
-      labels=remote.concat(extra).sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')));
-      try{ localStorage.setItem(MIG,'1'); }catch(e){}
-      cacheLocal(); setSync('db'); syncUp(); refreshAfterRemote(); return;
-    }
-    if(syncing||!sameAsRemote()&&dirty) return;
-    if(!syncing && !sameAsRemote()){
-      // alterações locais ainda não enviadas: envia primeiro; o banco avisa de novo depois
-      const pend=labels.length!==synced.size||labels.some(l=>synced.get(l.id)!==JSON.stringify(l));
-      const same=remote.length===synced.size&&remote.every(r=>synced.get(r.id)===JSON.stringify(r));
-      if(pend&&same){ syncUp(); return; }
-    }
-    synced.clear(); remote.forEach(r=>synced.set(r.id,JSON.stringify(r)));
-    labels=remote.sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')));
-    cacheLocal(); setSync('db'); refreshAfterRemote();
-  },()=>{ setSync('err'); });
+function subscribe(){
+  unsubscribe();
+  channel=sb.channel('labels-sync').on('postgres_changes',{event:'*',schema:'public',table:'labels'},()=>{
+    clearTimeout(fetchTimer); fetchTimer=setTimeout(()=>loadRemote(false),400);
+  }).subscribe();
+  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if(!document.hidden&&loaded) loadRemote(false); },60000);
+}
+function unsubscribe(){ if(channel&&sb){ sb.removeChannel(channel); } channel=null; clearInterval(pollTimer); clearTimeout(fetchTimer); }
+function showAuth(msg){ document.getElementById('auth').classList.add('show'); document.getElementById('auth-err').textContent=msg||''; fitLogos(); }
+function hideAuth(){ document.getElementById('auth').classList.remove('show'); }
+async function startSession(session){
+  if(!session){ started=null; loaded=false; unsubscribe(); synced.clear(); labels=[]; printSel=new Set(); document.getElementById('who').textContent=''; document.getElementById('btn-logout').style.display='none'; render(); showAuth(); return; }
+  hideAuth();
+  document.getElementById('who').textContent=session.user.email||'';
+  document.getElementById('btn-logout').style.display='';
+  if(started===session.user.id) return;
+  started=session.user.id; setSync('sync');
+  await loadRemote(true); subscribe();
+}
+function initApp(){
+  if(!SB_OK){ setSync('off'); return; }
+  labels=[]; render();
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  showAuth(); setSync('sync');
+  sb.auth.onAuthStateChange((ev,session)=>{ setTimeout(()=>startSession(session),0); });
+  document.getElementById('auth-form').onsubmit=async e=>{
+    e.preventDefault();
+    const btn=document.getElementById('auth-btn'), err=document.getElementById('auth-err');
+    btn.disabled=true; btn.textContent='Entrando…'; err.textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:document.getElementById('auth-email').value.trim(),password:document.getElementById('auth-pass').value});
+    btn.disabled=false; btn.textContent='Entrar';
+    if(error) err.textContent=/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar: '+error.message;
+    else document.getElementById('auth-pass').value='';
+  };
+  document.getElementById('btn-logout').onclick=()=>sb.auth.signOut();
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&loaded) loadRemote(false); });
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -642,7 +731,7 @@ function backupBanner(){
   let t=0; try{ t=parseInt(localStorage.getItem(BKEY))||0; }catch(e){}
   const days=t?Math.floor((Date.now()-t)/864e5):null;
   if(t&&days<7) return '';
-  return `<div class="alert-backup"><div><strong>${t?'Último backup há '+days+' dia(s).':'Você ainda não fez backup.'}</strong><br><span>Seus dados ficam só neste navegador. Se o histórico for limpo, as etiquetas se perdem.</span></div><button class="btn btn-accent btn-sm" id="d-backup">Exportar agora</button></div>`;
+  return `<div class="alert-backup"><div><strong>${t?'Último backup há '+days+' dia(s).':'Você ainda não fez backup.'}</strong><br><span>${SB_OK?'Os dados ficam no banco online; um backup extra é uma boa proteção.':'Seus dados ficam só neste navegador. Se o histórico for limpo, as etiquetas se perdem.'}</span></div><button class="btn btn-accent btn-sm" id="d-backup">Exportar agora</button></div>`;
 }
 async function exportBackup(){
   const data=JSON.stringify(labels,null,2), fn='etiqueta-pro-backup.json'; let ok=false;
@@ -731,7 +820,7 @@ document.getElementById('file-import').onchange=(e)=>{
 };
 
 setView('dashboard');
-initDb();
+initApp();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 </script>
 </body>
