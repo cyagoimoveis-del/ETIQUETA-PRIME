@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Etiqueta Pro</title>
+<meta name="claude:search" content="Etiqueta Pro da Prime Truck Center: gerador de etiquetas com código de barras. Painel com totais, criador de etiqueta com prévia, planilha pesquisável e impressão em folha A4 com PDF. Importa listas de produtos de planilha ou CSV e guarda tudo num banco compartilhado entre aparelhos. Visual azul royal, vermelho e branco, inspirado na placa da loja.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#EDEEF5;--panel:#FFFFFF;--ink:#14173A;--muted:#5A6082;--line:#D5D8E8;
+  --blue:#1F2A8C;--red:#E5252A;--red-deep:#BF1B20;--h:#1F2A8C;
+  --accent:#E5252A;--accent-ink:#FFFFFF;--accent-deep:#BF1B20;--danger:#B3141A;--ok:#2F8F5B;
+  --radius:10px;--sbw:244px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B0E29;--panel:#141946;--ink:#EEF0FA;--muted:#A3A9D0;--line:#262C66;
+    --blue:#0E1450;--h:#FFFFFF;--accent:#F03A3F;--accent-deep:#D42C31;--danger:#FF6B6F;color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B0E29;--panel:#141946;--ink:#EEF0FA;--muted:#A3A9D0;--line:#262C66;
+  --blue:#0E1450;--h:#FFFFFF;--accent:#F03A3F;--accent-deep:#D42C31;--danger:#FF6B6F;color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+h1,h2,h3{font-family:"Fira Sans",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--blue)}
+button{font:inherit;cursor:pointer}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--h) 45%,transparent);outline-offset:0}
+textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:10px;width:100%}
+textarea:focus{outline:2px solid color-mix(in srgb,var(--h) 45%,transparent)}
+input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px 10px}
+#app{display:flex;min-height:100%}
+.sidebar{
+  width:var(--sbw);flex:none;color:#fff;border-right:none;box-shadow:inset -6px 0 0 var(--red);
+  background-color:var(--blue);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 7px,rgba(0,0,0,.12) 7px 14px);
+  padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);
+  height:100vh;height:100dvh;
+}
+.brand{display:flex;flex-direction:column;align-items:center;gap:12px;margin:6px 4px 20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.2)}
+.brand-sub{font-size:11px;font-weight:700;letter-spacing:.3em;color:rgba(255,255,255,.7);padding-left:.3em}
+.logo{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-family:"Fira Sans",system-ui,sans-serif;font-size:36px}
+.logo .dia{width:.8em;height:.4em;background:#E5252A;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);margin-bottom:.12em}
+.logo .pr{font-weight:800;color:var(--lp,#fff);letter-spacing:.01em}
+.logo .tc{font-weight:700;font-size:.43em;letter-spacing:.03em;color:var(--tc,#E5252A);margin-top:.1em;white-space:nowrap}
+.sidebar .logo{--tc:#FF6A6E}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:rgba(255,255,255,.78);
+  border:none;background:transparent;text-align:left;width:100%;font-size:14.5px;font-weight:500;transition:background .15s,color .15s;
+}
+.nav-item svg{flex:none}
+.nav-item:hover{background:rgba(255,255,255,.13);color:#fff}
+.nav-item.active{background:var(--red);color:#fff;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.sidebar-foot{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.sidebar-foot button{font-size:12.5px;color:rgba(255,255,255,.75);background:transparent;border:1px dashed rgba(255,255,255,.35);border-radius:7px;padding:8px}
+main{flex:1;padding:28px 32px 60px;max-width:1120px}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.hd h1{font-size:25px;font-weight:800;margin:0 0 3px;color:var(--h);display:flex;align-items:center;gap:10px}
+.hd h1::before{content:"";width:22px;height:12px;background:var(--red);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);flex:none}
+.hd p{margin:0;color:var(--muted);font-size:13.5px}
+.btn{border:none;border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-accent:hover{background:var(--accent-deep)}
+.btn-ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--h)}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb, var(--danger) 40%, transparent)}
+.btn-sm{padding:6px 10px;font-size:12.5px;border-radius:6px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:var(--radius);padding:14px 18px 16px}
+.card:nth-child(2){border-top-color:var(--red)}
+.card:nth-child(3){border-top-color:var(--ok)}
+.card .n{font-family:"Fira Sans";font-size:32px;font-weight:800;color:var(--h)}
+.card .l{color:var(--muted);font-size:13px;margin-top:2px}
+.panel h3{color:var(--h)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.panel + .panel{margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--h);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:2px solid var(--h)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.badge{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.badge.aguardando{background:color-mix(in srgb, var(--h) 13%, var(--panel));color:var(--h)}
+.badge.impressa{background:color-mix(in srgb, var(--ok) 20%, var(--panel));color:var(--ok)}
+.row-actions{display:flex;gap:6px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;font-size:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+.field input,.field select{width:100%}
+.field.err input{border-color:var(--danger)}
+.errmsg{color:var(--danger);font-size:12px}
+.preview-wrap{display:flex;justify-content:center;padding:26px 10px}
+.label-card{width:280px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#1F3C9A;text-align:center;box-shadow:0 6px 18px rgba(20,23,58,.2)}
+.lc-top{background:#fff;padding:14px 10px 12px}
+.lc-top .logo{font-size:30px;--lp:#1A3A94;--tc:#E5252A}
+.lc-red{height:5px;background:#E5252A}
+.lc-band{padding:12px 14px 14px}
+.lc-bar{background:#fff;border-radius:6px;padding:2px 4px}
+.label-card .pn{font-weight:800;font-size:15px;margin-bottom:2px;word-break:break-word;color:#fff}
+.label-card .pq{color:rgba(255,255,255,.78);font-size:12px;margin-bottom:8px}
+.label-card svg{max-width:100%}
+.search{max-width:280px;margin-bottom:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filters .search{margin-bottom:0}
+.filters select{min-width:200px}
+.forn-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--line);font-size:12px;white-space:nowrap}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.print-config{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.print-config .field{width:150px}
+.btn-pdf{background:var(--accent);color:var(--accent-ink);font-family:"Fira Sans",system-ui,sans-serif;font-weight:700;font-size:17px;letter-spacing:.05em;padding:14px 28px;border-radius:10px;box-shadow:0 3px 0 var(--accent-deep),0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent)}
+.btn-pdf:hover:not(:disabled){background:var(--accent-deep)}
+.btn-pdf:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.pages{display:flex;flex-direction:column;align-items:center;gap:22px;background:var(--bg);border-radius:8px;padding:18px 10px}
+.pages>div{width:100%;max-width:210mm}
+.pgtag{font-size:12px;color:var(--muted);margin-bottom:6px}
+.pg{background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.22);line-height:0}
+.pg svg{display:block;width:100%;height:auto}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal{background:var(--panel);border-radius:12px;padding:22px;max-width:380px;width:100%}
+.modal h3{margin:0 0 8px}
+.modal p{color:var(--muted);font-size:14px;margin:0 0 18px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px}
+.sync{flex:none;font-size:12px;font-weight:700;text-align:center;padding:7px 8px;border-radius:7px;margin-top:auto;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)}
+.sync.db{color:#8CFFB8}.sync.err{color:#FFB3B5}
+.wall{flex:none;margin:14px -14px -18px;height:46px;display:flex;flex-direction:column}
+.wall i{flex:1;display:block;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 6px,rgba(0,0,0,.16) 6px 12px)}
+.wall .r{background-color:var(--red)}
+.wall .b{background-color:color-mix(in srgb,var(--blue) 65%,#000)}
+.alert-backup{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--red) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--red) 40%,var(--line));border-left:5px solid var(--red);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13.5px}
+.alert-backup span{color:var(--muted)}
+.imp-wrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+.imp-wrap th{position:sticky;top:0;background:var(--panel)}
+.st-ok{color:var(--ok);font-weight:600}.st-bad{color:var(--danger);font-weight:600}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;border-bottom:3px solid var(--red);padding:10px 18px;border-radius:8px;font-size:13.5px;z-index:50;opacity:0;transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+.hamburger{display:none}
+@media (max-width:860px){
+  .sidebar{position:fixed;left:-100%;top:0;z-index:35;width:78vw;max-width:280px;transition:left .2s;box-shadow:0 0 0 2000px rgba(0,0,0,0)}
+  .sidebar.open{left:0;box-shadow:0 0 0 2000px rgba(0,0,0,.4)}
+  .hamburger{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:14px 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20}
+  main{padding:0 16px 50px}
+  .cards{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .btn{min-height:44px;padding:11px 16px}
+  .btn-sm{min-height:42px;padding:10px 14px;font-size:14px}
+  input,select,textarea{font-size:16px;padding:12px}
+  .nav-item{padding:14px 12px;font-size:15.5px}
+  .row-actions{flex-wrap:wrap}
+  .panel{overflow-x:auto}
+  .print-config .field{width:calc(50% - 7px)}
+  .btn-pdf{width:100%;justify-content:center}
+}
+@media print{
+  @page{size:A4;margin:0}
+  body *{visibility:hidden}
+  .pages,.pages *{visibility:visible}
+  .pages{position:absolute;left:0;top:0;padding:0;gap:0;background:none}
+  .pages>div{max-width:none;width:210mm}
+  .pgtag{display:none}
+  .pg{width:210mm;height:297mm;box-shadow:none;break-after:page}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
+    <button class="nav-item" data-view="dashboard">▦ Painel</button>
+    <button class="nav-item" data-view="criar">✛ Nova etiqueta</button>
+    <button class="nav-item" data-view="importar">⇪ Importar lista</button>
+    <button class="nav-item" data-view="planilha">▤ Planilha</button>
+    <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
+    <div id="sync" class="sync local">○ Só neste aparelho</div>
+    <div class="sidebar-foot">
+      <button id="btn-export">Exportar backup (.json)</button>
+      <button id="btn-import">Importar backup</button>
+      <input type="file" id="file-import" accept=".json" style="display:none">
+    </div>
+    <div class="wall"><i class="r"></i><i class="b"></i></div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='etiquetapro.labels.v1', BKEY='etiquetapro.lastbackup';
+let labels=[];
+try{ const raw=localStorage.getItem(KEY); labels= raw? JSON.parse(raw):[]; }catch(e){ labels=[]; }
+let view='dashboard';
+let search='';
+let fornFilter='';   // '' = todos | '__none__' = sem fornecedor
+function fornecedores(){ return [...new Set(labels.map(l=>(l.fornecedor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
+let printSel=new Set();
+let printCfg={cols:3,rows:9,gap:4,margin:10};
+let printInit=false;
+let showAllPrint=false; try{ showAllPrint=localStorage.getItem('etiquetapro.showprinted')==='1'; }catch(e){}
+function setShowAll(v){ showAllPrint=v; try{ localStorage.setItem('etiquetapro.showprinted',v?'1':'0'); }catch(e){} }
+
+function cacheLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(labels)); }catch(e){ toast('Não foi possível salvar localmente.'); } }
+function save(){ labels.forEach(l=>{ if(!l.id) l.id=uid(); }); cacheLocal(); syncUp(); }
+
+/* ===== Banco de dados compartilhado ===== */
+let db=null, syncing=false, dirty=false, firstSnap=true, warnedErr=false;
+const synced=new Map(), MIG='etiquetapro.migrated';
+const did=id=>String(id).replace(/[^\w.~:@+-]/g,'_');
+function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(l.id)===JSON.stringify(l)); }
+function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco compartilhado',local:'○ Só neste aparelho',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
+function refreshAfterRemote(){
+  if(view==='criar'||view==='importar') return;
+  const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
+  render();
+}
+async function syncUp(){
+  if(!db) return;
+  if(syncing){ dirty=true; return; }
+  syncing=true; setSync('sync');
+  try{
+    do{
+      dirty=false;
+      const cur=new Map(labels.map(l=>[l.id,JSON.stringify(l)]));
+      const ups=[...cur].filter(([id,j])=>synced.get(id)!==j);
+      for(let i=0;i<ups.length;i+=10){
+        await Promise.all(ups.slice(i,i+10).map(async([id,j])=>{ await db.doc('labels/'+did(id)).set(JSON.parse(j)); synced.set(id,j); }));
+      }
+      const gone=[...synced.keys()].filter(id=>!cur.has(id));
+      for(let i=0;i<gone.length;i+=10){
+        await Promise.all(gone.slice(i,i+10).map(async id=>{ await db.doc('labels/'+did(id)).delete(); synced.delete(id); }));
+      }
+    }while(dirty);
+    warnedErr=false; setSync('db');
+  }catch(e){
+    setSync('err');
+    if(!warnedErr){ warnedErr=true; toast('Não foi possível gravar no banco. Seus dados continuam salvos neste aparelho.'); }
+  }finally{ syncing=false; }
+}
+async function initDb(){
+  let d=null; try{ d=(window.claude&&claude.use)? await claude.use('db') : null; }catch(e){ d=null; }
+  if(!d){ setSync('local'); return; }
+  db=d; setSync('sync');
+  db.collection('labels').onSnapshot(snap=>{
+    const fromCache=snap.metadata&&snap.metadata.fromCache;
+    const remote=snap.docs.map(x=>x.data()).filter(r=>r&&r.id);
+    if(firstSnap){
+      if(fromCache && !remote.length) return;
+      firstSnap=false;
+      let migrated=false; try{ migrated=localStorage.getItem(MIG)==='1'; }catch(e){}
+      const ids=new Set(remote.map(r=>r.id)), codes=new Set(remote.map(r=>r.codigo));
+      const extra=migrated?[]:labels.filter(l=>!ids.has(l.id)&&!codes.has(l.codigo));
+      synced.clear(); remote.forEach(r=>synced.set(r.id,JSON.stringify(r)));
+      labels=remote.concat(extra).sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')));
+      try{ localStorage.setItem(MIG,'1'); }catch(e){}
+      cacheLocal(); setSync('db'); syncUp(); refreshAfterRemote(); return;
+    }
+    if(syncing||!sameAsRemote()&&dirty) return;
+    if(!syncing && !sameAsRemote()){
+      // alterações locais ainda não enviadas: envia primeiro; o banco avisa de novo depois
+      const pend=labels.length!==synced.size||labels.some(l=>synced.get(l.id)!==JSON.stringify(l));
+      const same=remote.length===synced.size&&remote.every(r=>synced.get(r.id)===JSON.stringify(r));
+      if(pend&&same){ syncUp(); return; }
+    }
+    synced.clear(); remote.forEach(r=>synced.set(r.id,JSON.stringify(r)));
+    labels=remote.sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')));
+    cacheLocal(); setSync('db'); refreshAfterRemote();
+  },()=>{ setSync('err'); });
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function setView(v){ view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
+document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
+
+function confirmModal(title, msg, onYes){
+  const root=document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal-bg"><div class="modal"><h3>${esc(title)}</h3><p>${esc(msg)}</p>
+    <div class="acts"><button class="btn btn-ghost btn-sm" id="m-no">Cancelar</button><button class="btn btn-danger btn-sm" id="m-yes">Confirmar</button></div></div></div>`;
+  root.querySelector('#m-no').onclick=()=>root.innerHTML='';
+  root.querySelector('#m-yes').onclick=()=>{ root.innerHTML=''; onYes(); };
+}
+
+function fitLogos(){ document.querySelectorAll('.logo').forEach(l=>{ const pr=l.querySelector('.pr'), tc=l.querySelector('.tc'); tc.style.fontSize=''; const w1=pr.getBoundingClientRect().width, w2=tc.getBoundingClientRect().width; if(w1&&w2){ tc.style.fontSize=(parseFloat(getComputedStyle(tc).fontSize)*w1/w2)+'px'; } }); }
+function render(){ renderView(); fitLogos(); }
+function renderView(){
+  const m=document.getElementById('main');
+  if(view==='importar') return renderImportar(m);
+  if(view==='dashboard') return renderDashboard(m);
+  if(view==='criar') return renderCriar(m);
+  if(view==='planilha') return renderPlanilha(m);
+  if(view==='imprimir') return renderImprimir(m);
+}
+
+function mobileBar(title){
+  return `<div class="hamburger"><button class="btn btn-ghost btn-sm" id="ham-btn">☰</button><strong>${esc(title)}</strong></div>`;
+}
+function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>document.getElementById('sidebar').classList.add('open'); }
+
+function renderDashboard(m){
+  const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
+  const recentes=[...labels].sort((a,b)=>b.criadoEm.localeCompare(a.criadoEm)).slice(0,5);
+  m.innerHTML = mobileBar('Painel') + `
+  <div class="hd"><div><h1>Painel</h1><p>Visão geral das suas etiquetas</p></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-accent" id="d-nova">+ Nova etiqueta</button></div></div>
+  ${backupBanner()}
+  <div class="cards">
+    <div class="card"><div class="n">${total}</div><div class="l">Etiquetas criadas</div></div>
+    <div class="card"><div class="n">${aguardando}</div><div class="l">Aguardando impressão</div></div>
+    <div class="card"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
+  </div>
+  <div class="panel"><h3 style="margin-top:0">Últimas etiquetas</h3>
+  ${recentes.length? `<table><thead><tr><th>Produto</th><th>Código</th><th>Status</th><th>Criada em</th></tr></thead><tbody>
+    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td><td>${fmtDate(l.criadoEm)}</td></tr>`).join('')}
+  </tbody></table>` : `<div class="empty">Nenhuma etiqueta ainda. Crie a primeira em “Nova etiqueta”.</div>`}
+  </div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button class="btn btn-ghost" id="d-sheet">Ver planilha</button>
+    <button class="btn btn-ghost" id="d-print">Imprimir etiquetas</button>
+  </div>`;
+  wireHam();
+  m.querySelector('#d-nova').onclick=()=>setView('criar');
+  const bb=m.querySelector('#d-backup'); if(bb) bb.onclick=exportBackup;
+  m.querySelector('#d-sheet').onclick=()=>setView('planilha');
+  m.querySelector('#d-print').onclick=()=>setView('imprimir');
+}
+
+function renderCriar(m){
+  m.innerHTML = mobileBar('Nova etiqueta') + `
+  <div class="hd"><div><h1>Nova etiqueta</h1><p>Preencha os dados — a prévia atualiza em tempo real</p></div></div>
+  <div class="panel">
+  <div class="form-grid">
+    <div class="field"><label>Fornecedor</label><input id="f-forn" list="dl-forn" placeholder="EX: FORNECEDOR A (OPCIONAL)" autocomplete="off" style="text-transform:uppercase"><datalist id="dl-forn">${fornecedores().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
+    <div class="field"><label>Nome do produto *</label><input id="f-nome" placeholder="EX: ANEL DE VEDAÇÃO 11625" autocomplete="off" style="text-transform:uppercase"></div>
+    <div class="field"><label>Código (base do código de barras) *</label><input id="f-codigo" placeholder="EX: 11625" autocomplete="off" style="text-transform:uppercase"></div>
+    <div class="field"><label>Quantidade no produto</label><input id="f-qtd" type="number" min="1" value="1"></div>
+    <div class="field"><label>Quantas etiquetas criar agora</label><input id="f-copias" type="number" min="1" value="1"></div>
+  </div>
+  <div id="f-err" class="errmsg" style="margin-top:8px"></div>
+  <div class="preview-wrap"><div class="label-card" id="preview">
+    <div class="lc-top"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div></div><div class="lc-red"></div>
+    <div class="lc-band"><div class="pn">—</div><div class="pq">Qtd: —</div><div class="lc-bar"><svg id="pv-svg"></svg></div></div>
+  </div></div>
+  <div style="display:flex;gap:10px"><button class="btn btn-accent" id="f-save">Gerar etiqueta</button></div>
+  </div>`;
+  wireHam();
+  const nome=m.querySelector('#f-nome'), cod=m.querySelector('#f-codigo'), qtd=m.querySelector('#f-qtd'), copiasEl=m.querySelector('#f-copias'), forn=m.querySelector('#f-forn');
+  function updatePreview(){
+    m.querySelector('.pn').textContent = nome.value || 'NOME DO PRODUTO';
+    m.querySelector('.pq').textContent = 'Qtd: '+(qtd.value||1);
+    try{ JsBarcode('#pv-svg', cod.value||'000000', {format:'CODE128', height:40, displayValue:true, fontSize:18, fontOptions:'bold', textMargin:3, margin:4}); }catch(e){}
+  }
+  // texto sempre em MAIÚSCULAS (mantendo a posição do cursor)
+  [nome,cod,forn].forEach(el=>el.addEventListener('input',()=>{
+    const pos=el.selectionStart, up=el.value.toUpperCase();
+    if(el.value!==up){ el.value=up; try{ el.setSelectionRange(pos,pos); }catch(e){} }
+  }));
+  [nome,cod,qtd].forEach(el=>el.addEventListener('input',updatePreview));
+  updatePreview();
+
+  function gerar(){
+    const errEl=m.querySelector('#f-err'); errEl.textContent='';
+    const nomeV=nome.value.trim().toUpperCase(), codBase=cod.value.trim().toUpperCase();
+    if(!nomeV || !codBase){ errEl.textContent='Preencha nome e código antes de gerar.'; (!nomeV?nome:cod).focus(); return; }
+    const copias=Math.max(1, parseInt(copiasEl.value)||1);
+    let created=0;
+    for(let i=0;i<copias;i++){
+      let finalCode= copias>1 ? codBase+'-'+(i+1) : codBase;
+      if(labels.some(l=>l.codigo===finalCode)){ continue; }
+      labels.push({id:uid(), nome:nomeV, codigo:finalCode, fornecedor:forn.value.trim().toUpperCase(), quantidade:parseInt(qtd.value)||1, status:'aguardando', criadoEm:new Date().toISOString()});
+      created++;
+    }
+    save();
+    if(created===0){ errEl.textContent='Esse código já existe. Use um código diferente.'; cod.focus(); cod.select(); return; }
+    toast(created+' etiqueta(s) gerada(s) com sucesso.');
+    // continua na mesma tela: limpa os campos (o fornecedor permanece) e volta pro nome
+    nome.value=''; cod.value=''; qtd.value=1; copiasEl.value=1;
+    updatePreview();
+    nome.focus();
+  }
+
+  // Enter no nome -> vai para o código (não muda mais nada)
+  nome.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); cod.focus(); } });
+  // Enter nos demais campos -> gera a etiqueta
+  [cod,qtd,copiasEl].forEach(el=>el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); gerar(); } }));
+  m.querySelector('#f-save').onclick=gerar;
+  nome.focus();
+}
+
+function renderPlanilha(m){
+  const forns=fornecedores();
+  if(fornFilter && fornFilter!=='__none__' && !forns.includes(fornFilter)) fornFilter='';
+  const filtered = labels.filter(l=>{
+    if(!showAllPrint && l.status==='impressa') return false;
+    if(fornFilter==='__none__' && (l.fornecedor||'').trim()) return false;
+    if(fornFilter && fornFilter!=='__none__' && (l.fornecedor||'')!==fornFilter) return false;
+    return (l.nome+' '+l.codigo+' '+(l.fornecedor||'')).toLowerCase().includes(search.toLowerCase());
+  });
+  m.innerHTML = mobileBar('Planilha') + `
+  <div class="hd"><div><h1>Planilha de etiquetas</h1><p>${filtered.length===labels.length? labels.length+' etiqueta(s) no total' : filtered.length+' de '+labels.length+' etiqueta(s)'}</p></div>
+    <button class="btn btn-accent" id="p-nova">+ Nova etiqueta</button></div>
+  <div class="filters">
+    <input class="search" id="p-search" placeholder="Pesquisar por nome, código ou fornecedor..." value="${esc(search)}">
+    <select id="p-forn" title="Filtrar por fornecedor">
+      <option value="">Todos os fornecedores</option>
+      ${forns.map(f=>`<option value="${esc(f)}"${fornFilter===f?' selected':''}>${esc(f)} (${labels.filter(l=>l.fornecedor===f).length})</option>`).join('')}
+      <option value="__none__"${fornFilter==='__none__'?' selected':''}>Sem fornecedor (${labels.filter(l=>!(l.fornecedor||'').trim()).length})</option>
+    </select>
+    <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
+  </div>
+  <div class="panel">
+  ${filtered.length? `<table><thead><tr><th>Produto</th><th>Fornecedor</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
+    ${filtered.map(l=>rowHtml(l)).join('')}
+  </tbody></table>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
+  </div>`;
+  wireHam();
+  m.querySelector('#p-nova').onclick=()=>setView('criar');
+  const s=m.querySelector('#p-search'); s.oninput=()=>{search=s.value; renderPlanilha(m); s.focus(); s.selectionStart=s.selectionEnd=s.value.length;};
+  m.querySelector('#p-showall').onchange=e=>{ setShowAll(e.target.checked); renderPlanilha(m); };
+  m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
+  wireRows(m);
+}
+function rowHtml(l){
+  return `<tr data-id="${l.id}"><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
+  <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td>
+  <td>${fmtDate(l.criadoEm)}</td>
+  <td class="row-actions"><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button><button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button></td></tr>`;
+}
+function wireRows(m){
+  m.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{
+    const l=labels.find(x=>x.id===b.dataset.toggle); l.status = l.status==='impressa'?'aguardando':'impressa'; save(); renderPlanilha(m);
+  });
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    confirmModal('Excluir etiqueta','Esta ação não pode ser desfeita. Deseja excluir esta etiqueta?', ()=>{
+      labels = labels.filter(x=>x.id!==b.dataset.del); save(); renderPlanilha(m); toast('Etiqueta excluída.');
+    });
+  });
+  m.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>{
+    const l=labels.find(x=>x.id===b.dataset.dup);
+    let n=2, code;
+    do{ code=l.codigo+'-copia'+n; n++; }while(labels.some(x=>x.codigo===code));
+    labels.push({...l, id:uid(), codigo:code, status:'aguardando', criadoEm:new Date().toISOString()});
+    save(); renderPlanilha(m); toast('Etiqueta duplicada.');
+  });
+  m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const tr=b.closest('tr'); const l=labels.find(x=>x.id===b.dataset.edit);
+    tr.querySelector('.c-nome').innerHTML=`<input value="${esc(l.nome)}" style="width:100%">`;
+    tr.querySelector('.c-forn').innerHTML=`<input list="dl-forn-edit" value="${esc(l.fornecedor||'')}" style="width:100%;text-transform:uppercase"><datalist id="dl-forn-edit">${fornecedores().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
+    tr.querySelector('.c-qtd').innerHTML=`<input type="number" min="1" value="${l.quantidade}" style="width:70px">`;
+    const acts=tr.querySelector('.row-actions');
+    acts.innerHTML=`<button class="btn btn-accent btn-sm" data-save="${l.id}">Salvar</button><button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>`;
+    acts.querySelector('[data-save]').onclick=()=>{
+      l.nome=tr.querySelector('.c-nome input').value.trim()||l.nome;
+      l.fornecedor=tr.querySelector('.c-forn input').value.trim().toUpperCase();
+      l.quantidade=parseInt(tr.querySelector('.c-qtd input').value)||l.quantidade;
+      save(); renderPlanilha(document.getElementById('main'));
+    };
+    acts.querySelector('[data-cancel]').onclick=()=>renderPlanilha(document.getElementById('main'));
+  });
+}
+
+const PT=0.3528;
+let _meas=null;
+function measurer(){ if(!_meas) _meas=new window.jspdf.jsPDF({unit:'mm',format:'a4'}); return _meas; }
+function sheetGeo(){
+  const c=printCfg, w=(210-2*c.margin-(c.cols-1)*c.gap)/c.cols, h=(297-2*c.margin-(c.rows-1)*c.gap)/c.rows;
+  if(!(w>=30&&h>=20)) return null;
+  return {...c,w,h,per:c.cols*c.rows};
+}
+function fitName(doc,text,maxW){
+  doc.setFont('helvetica','bold');
+  for(let s=8;s>=5;s-=0.5){ doc.setFontSize(s); const ln=doc.splitTextToSize(text,maxW); if(ln.length<=2&&ln.every(x=>doc.getTextWidth(x)<=maxW)) return {size:s,lines:ln}; }
+  doc.setFontSize(5);
+  let all=doc.splitTextToSize(text,maxW), ln=all.length>2?[all[0],all.slice(1).join(' ')]:all;
+  ln=ln.map(x=>{ let cut=false; while(x.length>4&&doc.getTextWidth(x)>maxW){ x=x.slice(0,-4); cut=true; } return cut?x+'...':x; });
+  return {size:5,lines:ln};
+}
+const C_BLUE=[31,60,154], C_RED=[224,58,69], C_INK=[23,26,31];
+const C_LET=[[26,58,148],[26,58,148],[58,123,213],[30,75,175],[30,75,175]];
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+function logoLayout(doc,w,topH){
+  const S0=20; doc.setFont('helvetica','bold'); doc.setFontSize(S0);
+  const wP=doc.getTextWidth('PRIME'), wT=doc.getTextWidth('TRUCK CENTER');
+  const kP=0.72*S0*PT/wP, kT=0.72*S0*PT/wT, Hk=0.1+0.07+kP+0.05+kT;
+  const tw=Math.min(w*0.62,(topH-3)/Hk), y0=(topH-Hk*tw)/2;
+  const sP=S0*tw/wP, sT=S0*tw/wT, dw=0.2*tw, dh=0.1*tw, x0=(w-tw)/2;
+  doc.setFontSize(sP);
+  const letters=[...'PRIME'].map((ch,i)=>({ch,x:x0+doc.getTextWidth('PRIME'.slice(0,i)),c:C_LET[i]}));
+  return {cx:w/2,y0,dw,dh,sP,sT,baseP:y0+(0.17+kP)*tw,baseT:y0+Hk*tw,letters};
+}
+function layoutLabel(l,g){
+  const doc=measurer(), w=g.w, h=g.h, r=Math.min(2.2,h*0.08), pad=Math.min(2.5,w*0.05), iw=w-2*pad;
+  const topH=h*0.39, redH=0.55, bandY=topH+redH;
+  const logo=logoLayout(doc,w,topH);
+  const nm=fitName(doc,String(l.nome),iw);
+  let y=bandY+1.1; const nameY=[];
+  nm.lines.forEach(()=>{ nameY.push(y+nm.size*PT*0.85); y+=nm.size*PT*1.15; });
+  const boxX=pad, boxW=iw, boxY=y+0.5, boxH=h-1.2-boxY;
+  doc.setFont('helvetica','bold');
+  let cs=9; doc.setFontSize(cs); while(cs>4&&doc.getTextWidth(String(l.codigo))>boxW-1){ cs-=0.25; doc.setFontSize(cs); }
+  const codeY=boxY+boxH-0.55, codeTop=codeY-cs*PT*0.85;
+  const barY=boxY+0.6, barH=Math.max(2.5,Math.min(16,codeTop-0.4-barY));
+  const o={}; let bits='';
+  try{ JsBarcode(o,String(l.codigo),{format:'CODE128'}); bits=o.encodings.map(e=>e.data).join(''); }catch(e){}
+  const mw=bits?Math.min(0.45,boxW/(bits.length+20)):0, bx=boxX+(boxW-bits.length*mw)/2, bars=[];
+  for(let i=0;i<bits.length;){ if(bits[i]==='1'){ let j=i; while(bits[j]==='1') j++; bars.push([bx+i*mw,(j-i)*mw]); i=j; } else i++; }
+  return {r,topH,redH,bandY,logo,nm,nameY,box:[boxX,boxY,boxW,boxH],bars,barY,barH,mw,codeText:String(l.codigo),cs,codeY};
+}
+function paginate(chosen,g){
+  const pages=[];
+  chosen.forEach((l,i)=>{
+    const p=Math.floor(i/g.per), k=i%g.per, r=Math.floor(k/g.cols), c=k%g.cols;
+    (pages[p]=pages[p]||[]).push({x:g.margin+c*(g.w+g.gap), y:g.margin+r*(g.h+g.gap), lay:layoutLabel(l,g)});
+  });
+  return pages;
+}
+const fx=n=>+n.toFixed(3);
+function rrSvg(x,y,w,h,rt,rb){
+  return `M${fx(x+rt)} ${fx(y)}h${fx(w-2*rt)}a${rt} ${rt} 0 0 1 ${rt} ${rt}v${fx(h-rt-rb)}a${rb} ${rb} 0 0 1 ${-rb} ${rb}h${fx(-(w-2*rb))}a${rb} ${rb} 0 0 1 ${-rb} ${-rb}v${fx(-(h-rt-rb))}a${rt} ${rt} 0 0 1 ${rt} ${-rt}z`;
+}
+function rrPdf(doc,x,y,w,h,rt,rb,style){
+  const k=0.5523;
+  doc.lines([[w-2*rt,0],[k*rt,0,rt,rt-k*rt,rt,rt],[0,h-rt-rb],[0,k*rb,-(rb-k*rb),rb,-rb,rb],[-(w-2*rb),0],[-k*rb,0,-rb,-(rb-k*rb),-rb,-rb],[0,-(h-rt-rb)],[0,-k*rt,rt-k*rt,-rt,rt,-rt]],x+rt,y,[1,1],style,true);
+}
+function pageSvg(items,g){
+  return `<svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif"><rect width="210" height="297" fill="#fff"/>`+
+  items.map(({x,y,lay:a})=>{
+    const L=a.logo, W=g.w, H=g.h, [bx,by,bw,bh]=a.box;
+    return `<g transform="translate(${fx(x)} ${fx(y)})">`+
+    `<path d="${rrSvg(0,0,W,a.topH,a.r,0)}" fill="#fff"/><rect y="${fx(a.topH)}" width="${fx(W)}" height="${a.redH}" fill="${rgb(C_RED)}"/>`+
+    `<path d="${rrSvg(0,a.bandY,W,H-a.bandY,0,a.r)}" fill="${rgb(C_BLUE)}"/>`+
+    `<path d="M${fx(L.cx)} ${fx(L.y0)}l${fx(L.dw/2)} ${fx(L.dh/2)}l${fx(-L.dw/2)} ${fx(L.dh/2)}l${fx(-L.dw/2)} ${fx(-L.dh/2)}z" fill="${rgb(C_RED)}"/>`+
+    L.letters.map(t=>`<text x="${fx(t.x)}" y="${fx(L.baseP)}" font-size="${fx(L.sP*PT)}" font-weight="700" fill="${rgb(t.c)}">${t.ch}</text>`).join('')+
+    `<text x="${fx(W/2)}" y="${fx(L.baseT)}" text-anchor="middle" font-size="${fx(L.sT*PT)}" font-weight="700" fill="${rgb(C_RED)}">TRUCK CENTER</text>`+
+    a.nameY.map((ny,i)=>`<text x="${fx(W/2)}" y="${fx(ny)}" text-anchor="middle" font-size="${fx(a.nm.size*PT)}" font-weight="700" fill="#fff">${esc(a.nm.lines[i])}</text>`).join('')+
+    `<path d="${rrSvg(bx,by,bw,bh,0.8,0.8)}" fill="#fff"/>`+
+    `<path shape-rendering="crispEdges" fill="#000" d="${a.bars.map(([x1,w1])=>`M${fx(x1)} ${fx(by+a.barY-by)}h${fx(w1)}v${fx(a.barH)}h${fx(-w1)}z`).join('')}"/>`+
+    `<text x="${fx(W/2)}" y="${fx(a.codeY)}" text-anchor="middle" font-size="${fx(a.cs*PT)}" font-weight="700" fill="${rgb(C_INK)}">${esc(a.codeText)}</text>`+
+    `<path d="${rrSvg(0,0,W,H,a.r,a.r)}" fill="none" stroke="#BEBEBE" stroke-width=".15"/></g>`;
+  }).join('')+`</svg>`;
+}
+function drawPage(doc,items,g){
+  items.forEach(({x,y,lay:a})=>{
+    const L=a.logo, W=g.w, H=g.h, [bx,by,bw,bh]=a.box, X=x, Y=y;
+    doc.setFillColor(255,255,255); rrPdf(doc,X,Y,W,a.topH,a.r,0,'F');
+    doc.setFillColor(...C_RED); doc.rect(X,Y+a.topH,W,a.redH,'F');
+    doc.setFillColor(...C_BLUE); rrPdf(doc,X,Y+a.bandY,W,H-a.bandY,0,a.r,'F');
+    doc.setFillColor(...C_RED); doc.lines([[L.dw/2,L.dh/2],[-L.dw/2,L.dh/2],[-L.dw/2,-L.dh/2]],X+L.cx,Y+L.y0,[1,1],'F',true);
+    doc.setFont('helvetica','bold'); doc.setFontSize(L.sP);
+    L.letters.forEach(t=>{ doc.setTextColor(...t.c); doc.text(t.ch,X+t.x,Y+L.baseP); });
+    doc.setFontSize(L.sT); doc.setTextColor(...C_RED); doc.text('TRUCK CENTER',X+W/2,Y+L.baseT,{align:'center'});
+    doc.setFontSize(a.nm.size); doc.setTextColor(255,255,255);
+    a.nameY.forEach((ny,i)=>doc.text(a.nm.lines[i],X+W/2,Y+ny,{align:'center'}));
+    doc.setFillColor(255,255,255); rrPdf(doc,X+bx,Y+by,bw,bh,0.8,0.8,'F');
+    doc.setFillColor(0,0,0); a.bars.forEach(([x1,w1])=>doc.rect(X+x1,Y+a.barY,w1,a.barH,'F'));
+    doc.setFont('helvetica','bold'); doc.setFontSize(a.cs); doc.setTextColor(...C_INK);
+    doc.text(a.codeText,X+W/2,Y+a.codeY,{align:'center'});
+    doc.setDrawColor(190,190,190); doc.setLineWidth(0.15); rrPdf(doc,X,Y,W,H,a.r,a.r,'S');
+  });
+}
+async function baixar(fn,buf){
+  const blob=new Blob([buf],{type:'application/pdf'});
+  try{ if(window.claude&&claude.use){ const dl=await claude.use('downloads'); if(dl){ await dl.save({filename:fn,data:blob}); return true; } } }
+  catch(e){ if(e&&e.code==='declined'){ toast('Download cancelado.'); return false; } }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); return true; }
+  catch(e){ toast('Falha ao baixar o PDF.'); return false; }
+}
+async function gerarPDF(){
+  const g=sheetGeo(), chosen=labels.filter(l=>printSel.has(l.id));
+  if(!chosen.length){ toast('Selecione ao menos uma etiqueta.'); return; }
+  if(!g||!window.jspdf){ toast('Não foi possível gerar o PDF com esta configuração.'); return; }
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+  paginate(chosen,g).forEach((items,pi)=>{ if(pi) doc.addPage(); drawPage(doc,items,g); });
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const fn=`etiquetas-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
+  if(await baixar(fn,doc.output('arraybuffer'))){
+    chosen.forEach(l=>{ l.status='impressa'; printSel.delete(l.id); }); save();
+    toast('PDF gerado: '+fn); renderImprimir(document.getElementById('main'));
+  }
+}
+function renderPreview(m){
+  const g=sheetGeo(), chosen=labels.filter(l=>printSel.has(l.id));
+  const box=m.querySelector('#pv-area'), info=m.querySelector('#pv-info');
+  m.querySelectorAll('.js-pdf').forEach(b=>{ b.disabled=!chosen.length||!g; b.textContent=chosen.length?`⬇ GERAR PDF · ${chosen.length} etiqueta${chosen.length>1?'s':''}`:'⬇ GERAR PDF'; });
+  if(!window.jspdf){ box.innerHTML='<div class="empty">A biblioteca de PDF não carregou. Verifique a conexão e recarregue a página.</div>'; info.textContent=''; return; }
+  if(!g){ box.innerHTML='<div class="empty">Configuração inviável: as etiquetas ficariam pequenas demais. Reduza colunas, linhas, margem ou espaçamento.</div>'; info.textContent=''; return; }
+  if(!chosen.length){ box.innerHTML='<div class="empty">Selecione etiquetas na lista para ver a distribuição na folha A4.</div>'; info.textContent=''; return; }
+  const pages=paginate(chosen,g), minMw=Math.min(...pages.flat().map(i=>i.lay.mw));
+  info.innerHTML=`${chosen.length} etiqueta(s) · ${pages.length} folha(s) A4 · ${g.cols}×${g.rows} por folha · cada etiqueta ${g.w.toFixed(1)} × ${g.h.toFixed(1)} mm`+(minMw<0.19?`<br><span style="color:var(--danger)">Atenção: algum código é longo demais para esta largura e pode não ler no leitor. Use menos colunas.</span>`:'');
+  box.innerHTML=pages.map((it,i)=>`<div><div class="pgtag">Folha ${i+1} de ${pages.length}</div><div class="pg">${pageSvg(it,g)}</div></div>`).join('');
+}
+
+function renderImprimir(m){
+  if(!printInit){ printInit=true; labels.filter(l=>l.status==='aguardando').forEach(l=>printSel.add(l.id)); }
+  const pool = showAllPrint? labels : labels.filter(l=>l.status==='aguardando');
+  const opt=(a,b,v)=>Array.from({length:b-a+1},(_,i)=>`<option value="${a+i}"${a+i===v?' selected':''}>${a+i}</option>`).join('');
+  m.innerHTML = mobileBar('Imprimir') + `
+  <div class="hd"><div><h1>Imprimir etiquetas</h1><p>Selecione as etiquetas e clique em GERAR PDF — o download começa na hora</p></div>
+    <button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div>
+  <div class="panel">
+  <div class="toolbar">
+    <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="i-all-status" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
+    <label style="font-size:13.5px"><input type="checkbox" id="i-selall" ${pool.length&&pool.every(l=>printSel.has(l.id))?'checked':''}> Selecionar todas</label>
+  </div>
+  ${pool.length? `<table><thead><tr><th></th><th>Produto</th><th>Código</th><th>Status</th></tr></thead><tbody id="i-tbody">
+    ${pool.map(l=>`<tr><td><input type="checkbox" class="i-chk" data-id="${l.id}" ${printSel.has(l.id)?'checked':''}></td><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td></tr>`).join('')}
+  </tbody></table>`: `<div class="empty">Nenhuma etiqueta aguardando impressão.</div>`}
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Folha A4 <span style="font-weight:400;color:var(--muted);font-size:13px">— ajustes opcionais</span></h3>
+    <div class="print-config">
+      <div class="field"><label>Colunas</label><select id="cfg-cols">${opt(2,5,printCfg.cols)}</select></div>
+      <div class="field"><label>Linhas</label><select id="cfg-rows">${opt(4,14,printCfg.rows)}</select></div>
+      <div class="field"><label>Espaçamento (mm)</label><input id="cfg-gap" type="number" min="0" max="20" step="0.5" value="${printCfg.gap}"></div>
+      <div class="field"><label>Margem (mm)</label><input id="cfg-margin" type="number" min="5" max="25" step="0.5" value="${printCfg.margin}"></div>
+    </div>
+    <div id="pv-info" style="color:var(--muted);font-size:13px;margin-bottom:14px"></div>
+    <div class="pages" id="pv-area"></div>
+    <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div>
+  </div>`;
+  wireHam();
+  m.querySelectorAll('.js-pdf').forEach(b=>b.onclick=gerarPDF);
+  m.querySelector('#i-all-status').onchange=(e)=>{setShowAll(e.target.checked); renderImprimir(m);};
+  m.querySelector('#i-selall').onchange=(e)=>{ pool.forEach(l=> e.target.checked? printSel.add(l.id): printSel.delete(l.id)); renderImprimir(m); };
+  m.querySelectorAll('.i-chk').forEach(c=>c.onchange=()=>{ c.checked? printSel.add(c.dataset.id): printSel.delete(c.dataset.id); renderPreview(m); });
+  const bind=(id,key,int)=>m.querySelector(id).addEventListener(int?'change':'input',e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ printCfg[key]=v; renderPreview(m); } });
+  bind('#cfg-cols','cols',1); bind('#cfg-rows','rows',1); bind('#cfg-gap','gap'); bind('#cfg-margin','margin');
+  renderPreview(m);
+}
+
+function backupBanner(){
+  if(!labels.length) return '';
+  let t=0; try{ t=parseInt(localStorage.getItem(BKEY))||0; }catch(e){}
+  const days=t?Math.floor((Date.now()-t)/864e5):null;
+  if(t&&days<7) return '';
+  return `<div class="alert-backup"><div><strong>${t?'Último backup há '+days+' dia(s).':'Você ainda não fez backup.'}</strong><br><span>Seus dados ficam só neste navegador. Se o histórico for limpo, as etiquetas se perdem.</span></div><button class="btn btn-accent btn-sm" id="d-backup">Exportar agora</button></div>`;
+}
+async function exportBackup(){
+  const data=JSON.stringify(labels,null,2), fn='etiqueta-pro-backup.json'; let ok=false;
+  try{ if(window.claude&&claude.use){ const dl=await claude.use('downloads'); if(dl){ await dl.save({filename:fn,data}); ok=true; } } }
+  catch(e){ if(e&&e.code==='declined'){ toast('Download cancelado.'); return; } }
+  if(!ok){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); ok=true; }catch(e){} }
+  if(ok){ try{ localStorage.setItem(BKEY,String(Date.now())); }catch(e){} toast('Backup exportado.'); if(view==='dashboard') render(); }
+  else toast('Falha ao exportar o backup.');
+}
+document.getElementById('btn-export').onclick=exportBackup;
+
+let impRows=[];
+function parseLista(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(x=>x.trim());
+  if(!lines.length) return {rows:[],erro:''};
+  const f=lines[0], delim=f.includes('\t')?'\t':(f.split(';').length>f.split(',').length?';':',');
+  let rows=lines.map(l=>l.split(delim).map(c=>c.trim().replace(/^"(.*)"$/,'$1').trim()));
+  const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  let map={nome:0,codigo:1,fornecedor:2,quantidade:3};
+  const h=rows[0].map(norm);
+  if(h.some(x=>/^(produto|nome|descri|codigo|cod|fornecedor|qtd|quantidade)/.test(x))){
+    const fi=re=>h.findIndex(x=>re.test(x));
+    map={nome:fi(/^(produto|nome|descri)/),codigo:fi(/^(codigo|cod|sku|ref)/),fornecedor:fi(/^fornecedor/),quantidade:fi(/^(qtd|qtde|quantidade)/)};
+    rows=rows.slice(1);
+    if(map.nome<0||map.codigo<0) return {rows:[],erro:'Não encontrei as colunas Produto e Código na primeira linha.'};
+  }
+  const g=(r,i)=>i>=0?(r[i]||''):'';
+  return {rows:rows.map(r=>({nome:g(r,map.nome).toUpperCase(),codigo:g(r,map.codigo).toUpperCase(),fornecedor:g(r,map.fornecedor).toUpperCase(),quantidade:parseInt(g(r,map.quantidade))||1})),erro:''};
+}
+function renderImportar(m){
+  m.innerHTML = mobileBar('Importar lista') + `
+  <div class="hd"><div><h1>Importar lista</h1><p>Cole direto do Excel ou envie um arquivo — uma etiqueta por linha</p></div></div>
+  <div class="panel">
+    <p style="margin-top:0;color:var(--muted);font-size:13.5px">Colunas, nesta ordem: <strong>Produto, Código, Fornecedor, Quantidade</strong> (fornecedor e quantidade são opcionais). Se a primeira linha tiver os títulos, eles são reconhecidos mesmo em outra ordem.</p>
+    <div style="margin-bottom:12px"><button class="btn btn-ghost" id="imp-pick">📂 Escolher arquivo (.xlsx, .csv)</button><input type="file" id="imp-file" accept=".csv,.txt,.tsv,.xlsx,.xls" style="display:none"></div>
+    <textarea id="imp-text" rows="6" placeholder="Ou cole aqui as linhas copiadas da planilha.&#10;Ex.: ANEL DE VEDAÇÃO&#9;11625&#9;FORNECEDOR A&#9;2"></textarea>
+    <div id="imp-info" style="margin-top:10px;font-size:13.5px;color:var(--muted)"></div>
+    <div id="imp-prev"></div>
+    <button class="btn btn-accent" id="imp-go" disabled>Importar</button>
+  </div>`;
+  wireHam();
+  const ta=m.querySelector('#imp-text'), info=m.querySelector('#imp-info'), prev=m.querySelector('#imp-prev'), go=m.querySelector('#imp-go');
+  function upd(){
+    const {rows,erro}=parseLista(ta.value), seen=new Set(labels.map(l=>l.codigo));
+    impRows=rows.map(r=>{ let st='ok';
+      if(!r.nome||!r.codigo) st='Falta nome ou código'; else if(seen.has(r.codigo)) st='Código já existe'; else seen.add(r.codigo);
+      return {...r,st}; });
+    const ok=impRows.filter(r=>r.st==='ok').length;
+    info.innerHTML=erro?`<span class="st-bad">${esc(erro)}</span>`:(impRows.length?`${ok} etiqueta(s) prontas${impRows.length-ok?` · <span class="st-bad">${impRows.length-ok} serão ignoradas</span>`:''}`:'');
+    prev.innerHTML=impRows.length?`<div class="imp-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Fornecedor</th><th>Qtd</th><th>Situação</th></tr></thead><tbody>${impRows.map(r=>`<tr><td>${esc(r.nome)}</td><td>${esc(r.codigo)}</td><td>${esc(r.fornecedor)||'—'}</td><td>${r.quantidade}</td><td class="${r.st==='ok'?'st-ok':'st-bad'}">${r.st==='ok'?'OK':esc(r.st)}</td></tr>`).join('')}</tbody></table></div>`:'';
+    go.disabled=!ok; go.textContent=ok?`Importar ${ok} etiqueta${ok>1?'s':''}`:'Importar';
+  }
+  ta.addEventListener('input',upd);
+  m.querySelector('#imp-pick').onclick=()=>m.querySelector('#imp-file').click();
+  m.querySelector('#imp-file').onchange=e=>{
+    const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+    if(/\.xlsx?$/i.test(f.name)){
+      if(!window.XLSX){ toast('Leitor de Excel não carregou. Verifique a conexão.'); return; }
+      rd.onload=()=>{ try{ const wb=XLSX.read(rd.result,{type:'array'}); ta.value=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:'\t',blankrows:false}); upd(); }catch(err){ toast('Não consegui ler esse arquivo.'); } };
+      rd.readAsArrayBuffer(f);
+    } else { rd.onload=()=>{ ta.value=rd.result; upd(); }; rd.readAsText(f); }
+    e.target.value='';
+  };
+  go.onclick=()=>{
+    const now=new Date().toISOString(), good=impRows.filter(r=>r.st==='ok');
+    good.forEach(r=>labels.push({id:uid(),nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor,quantidade:r.quantidade,status:'aguardando',criadoEm:now}));
+    save(); toast(good.length+' etiqueta(s) importada(s).'); setView('planilha');
+  };
+}
+
+document.getElementById('btn-import').onclick=()=>document.getElementById('file-import').click();
+document.getElementById('file-import').onchange=(e)=>{
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const imported=JSON.parse(reader.result);
+      if(!Array.isArray(imported)) throw new Error('formato inválido');
+      confirmModal('Importar backup', 'Isso substituirá os dados atuais por '+imported.length+' etiqueta(s) do arquivo. Se o banco compartilhado estiver ativo, vale para todos que usam. Continuar?', ()=>{
+        labels=imported; save(); toast('Backup importado.'); render();
+      });
+    }catch(err){ toast('Arquivo inválido.'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+};
+
+setView('dashboard');
+initDb();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
+</script>
+</body>
+</html>
