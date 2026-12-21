@@ -121,6 +121,18 @@ tr:last-child td{border-bottom:none}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .filters .search{margin-bottom:0}
 .filters select{min-width:200px}
+.loc-btns{display:inline-flex;gap:8px}
+.loc-btn{min-width:84px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:700;text-align:center;line-height:1.15}
+.loc-btn b{display:block;font-family:"Fira Sans",system-ui,sans-serif;font-size:24px}
+.loc-btn small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.loc-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.loc-btn.on small{color:rgba(255,255,255,.85)}
+.loc-btns.mini{gap:5px}
+.loc-btns.mini .loc-btn{min-width:0;padding:3px 11px;border-width:1.5px;border-radius:7px;font-size:15px}
+.loc-name{font-size:12px;color:var(--muted);margin-top:3px}
+.loc-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 3px;border-radius:999px;background:var(--line);font-size:12px;font-weight:600;white-space:nowrap}
+.loc-tag b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px}
+.loc-note{font-size:12px;color:var(--muted);margin-top:4px}
 .forn-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--line);font-size:12px;white-space:nowrap}
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .print-config{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
@@ -277,7 +289,7 @@ let showAllPrint=false; try{ showAllPrint=localStorage.getItem('etiquetapro.show
 function setShowAll(v){ showAllPrint=v; try{ localStorage.setItem('etiquetapro.showprinted',v?'1':'0'); }catch(e){} }
 
 function cacheLocal(){ if(SB_OK) return; try{ localStorage.setItem(KEY, JSON.stringify(labels)); }catch(e){ toast('Não foi possível salvar localmente.'); } }
-function save(){ labels.forEach(l=>{ if(!l.id) l.id=uid(); if(!l.criadoEm) l.criadoEm=new Date().toISOString(); }); cacheLocal(); syncUp(); }
+function save(){ labels.forEach(l=>{ if(!l.id) l.id=uid(); if(!l.criadoEm) l.criadoEm=new Date().toISOString(); }); if(LOC_DB===false) saveLocMap(); cacheLocal(); syncUp(); }
 
 /* ===== Supabase: banco online + login ===== */
 const CFG=window.APP_CONFIG||{};
@@ -287,8 +299,22 @@ let sb=null, channel=null, pollTimer=null, fetchTimer=null, started=null;
 let lixeira=[], meuPapel='admin';
 let syncing=false, dirty=false, needRefetch=false, loaded=false, warnedErr=false;
 const synced=new Map();
-const toRow=l=>{ const d=new Date(l.criadoEm); return {id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString()}; };
-const fromRow=r=>({id:r.id,nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor||'',quantidade:r.quantidade,status:r.status,criadoEm:new Date(r.criado_em).toISOString(),criadoPor:r.criado_por_email||'',impressaEm:r.impressa_em||'',impressaPor:r.impressa_por_email||'',deletadaEm:r.deletada_em||'',deletadaPor:r.deletada_por_email||''});
+/* ===== Localização do produto (1 = andar de baixo, 2 = andar de cima) ===== */
+const LOCS={'1':'Andar de baixo','2':'Andar de cima'};
+let LOC_DB=null;   // null = ainda não sei | true = banco tem a coluna | false = banco sem a coluna (guarda só neste aparelho)
+let LOCMAP={}; try{ LOCMAP=JSON.parse(localStorage.getItem('etiquetapro.loc')||'{}')||{}; }catch(e){ LOCMAP={}; }
+function saveLocMap(){ const m={}; labels.forEach(l=>{ if(LOCS[l.localizacao]) m[l.id]=l.localizacao; }); LOCMAP=m; try{ localStorage.setItem('etiquetapro.loc',JSON.stringify(m)); }catch(e){} }
+function locSemColuna(){ if(LOC_DB===false) return; LOC_DB=false; saveLocMap(); toast('Localização salva só neste aparelho: falta criar a coluna no banco (veja as instruções).'); }
+function locPicker(id,val){ return `<div class="loc-btns" id="${id}" data-val="${LOCS[val]?val:''}">${Object.keys(LOCS).map(k=>`<button type="button" class="loc-btn${val===k?' on':''}" data-v="${k}" title="${LOCS[k]}"><b>${k}</b><small>${LOCS[k]}</small></button>`).join('')}</div>`; }
+function wireLoc(root){ root.querySelectorAll('.loc-btns:not(.mini)').forEach(box=>box.querySelectorAll('.loc-btn').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.v, nv=(box.dataset.val===v)?'':v; box.dataset.val=nv;
+  box.querySelectorAll('.loc-btn').forEach(x=>x.classList.toggle('on',x.dataset.v===nv)); })); }
+function getLoc(root,sel){ const b=root.querySelector(sel); return b?b.dataset.val||'':''; }
+function locTag(v){ return LOCS[v]? `<span class="loc-tag" title="${LOCS[v]}"><b>${v}</b>${LOCS[v]}</span>` : '<span style="color:var(--muted)">—</span>'; }
+function locMini(l){ const v=LOCS[l.localizacao]?l.localizacao:''; return `<div class="loc-btns mini">${Object.keys(LOCS).map(k=>`<button type="button" class="loc-btn${v===k?' on':''}" data-setloc="${l.id}|${k}" title="${LOCS[k]}"><b style="display:inline;font-size:15px">${k}</b></button>`).join('')}</div><div class="loc-name">${v?LOCS[v]:'Sem localização'}</div>`; }
+let locFilter='';
+const toRow=l=>{ const d=new Date(l.criadoEm); return {...(LOC_DB!==false?{localizacao:LOCS[l.localizacao]?String(l.localizacao):''}:{}),id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString()}; };
+const fromRow=r=>({id:r.id,nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor||'',localizacao:(r.localizacao!=null&&LOC_DB!==false?(LOCS[r.localizacao]?String(r.localizacao):''):(LOCMAP[r.id]||'')),quantidade:r.quantidade,status:r.status,criadoEm:new Date(r.criado_em).toISOString(),criadoPor:r.criado_por_email||'',impressaEm:r.impressa_em||'',impressaPor:r.impressa_por_email||'',deletadaEm:r.deletada_em||'',deletadaPor:r.deletada_por_email||''});
 const sig=l=>JSON.stringify(fromRow(toRow(l)));
 function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
 function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
@@ -304,6 +330,7 @@ async function fetchAll(){
     const {data,error}=await sb.from('labels').select('*').order('criado_em',{ascending:true}).range(from,from+999);
     if(error) throw error; out.push(...data); if(data.length<1000) break;
   }
+  if(out.length){ if('localizacao' in out[0]) LOC_DB=true; else locSemColuna(); }
   return out.map(fromRow);
 }
 function maybeMigrate(){
@@ -339,6 +366,7 @@ async function syncUp(){
         const chunk=ups.slice(i,i+100);
         const {error}=await sb.from('labels').upsert(chunk.map(([,l])=>toRow(l)),{onConflict:'id'});
         if(!error){ chunk.forEach(([id,l])=>synced.set(id,sig(l))); continue; }
+        if(LOC_DB!==false && /localizacao/i.test(error.message||'')){ locSemColuna(); dirty=true; break; }
         if(error.code!=='23505') throw error;
         for(const [id,l] of chunk){   // código repetido: testa um a um
           const r=await sb.from('labels').upsert(toRow(l),{onConflict:'id'});
@@ -529,8 +557,8 @@ function renderDashboard(m){
     <div class="card"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
   </div>
   <div class="panel"><h3 style="margin-top:0">Últimas etiquetas</h3>
-  ${recentes.length? `<table><thead><tr><th>Produto</th><th>Código</th><th>Status</th><th>Criada em</th></tr></thead><tbody>
-    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span>${l.status==='impressa'&&l.impressaEm?'<br><small>'+fmtDate(l.impressaEm)+'<br>'+esc(l.impressaPor)+'</small>':''}</td><td>${fmtDate(l.criadoEm)}${l.criadoPor?'<br><small>'+esc(l.criadoPor)+'</small>':''}</td></tr>`).join('')}
+  ${recentes.length? `<table><thead><tr><th>Produto</th><th>Código</th><th>Localização</th><th>Status</th><th>Criada em</th></tr></thead><tbody>
+    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td>${locTag(l.localizacao)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span>${l.status==='impressa'&&l.impressaEm?'<br><small>'+fmtDate(l.impressaEm)+'<br>'+esc(l.impressaPor)+'</small>':''}</td><td>${fmtDate(l.criadoEm)}${l.criadoPor?'<br><small>'+esc(l.criadoPor)+'</small>':''}</td></tr>`).join('')}
   </tbody></table>` : `<div class="empty">Nenhuma etiqueta ainda. Crie a primeira em “Nova etiqueta”.</div>`}
   </div>
   <div style="display:flex;gap:10px;margin-top:16px">
@@ -554,6 +582,7 @@ function renderCriar(m){
     <div class="field"><label>Código (base do código de barras) *</label><input id="f-codigo" placeholder="EX: 11625" autocomplete="off" style="text-transform:uppercase"></div>
     <div class="field"><label>Quantidade no produto</label><input id="f-qtd" type="number" min="1" value="1"></div>
     <div class="field"><label>Quantas etiquetas criar agora</label><input id="f-copias" type="number" min="1" value="1"></div>
+    <div class="field"><label>Localização do produto</label>${locPicker('f-loc','')}${LOC_DB===false?'<div class="loc-note">Banco sem a coluna de localização: fica salva só neste aparelho.</div>':''}</div>
   </div>
   <div id="f-err" class="errmsg" style="margin-top:8px"></div>
   <div class="preview-wrap"><div class="label-card" id="preview">
@@ -562,7 +591,7 @@ function renderCriar(m){
   </div></div>
   <div style="display:flex;gap:10px"><button class="btn btn-accent" id="f-save">Gerar etiqueta</button></div>
   </div>`;
-  wireHam();
+  wireHam(); wireLoc(m);
   const nome=m.querySelector('#f-nome'), cod=m.querySelector('#f-codigo'), qtd=m.querySelector('#f-qtd'), copiasEl=m.querySelector('#f-copias'), forn=m.querySelector('#f-forn');
   function updatePreview(){
     m.querySelector('.pn').textContent = nome.value || 'NOME DO PRODUTO';
@@ -586,7 +615,7 @@ function renderCriar(m){
     for(let i=0;i<copias;i++){
       let finalCode= copias>1 ? codBase+'-'+(i+1) : codBase;
       if(labels.some(l=>l.codigo===finalCode)){ continue; }
-      labels.push({id:uid(), nome:nomeV, codigo:finalCode, fornecedor:forn.value.trim().toUpperCase(), quantidade:parseInt(qtd.value)||1, status:'aguardando', criadoEm:new Date().toISOString()});
+      labels.push({id:uid(), nome:nomeV, codigo:finalCode, fornecedor:forn.value.trim().toUpperCase(), localizacao:getLoc(m,'#f-loc'), quantidade:parseInt(qtd.value)||1, status:'aguardando', criadoEm:new Date().toISOString()});
       created++;
     }
     save();
@@ -613,7 +642,9 @@ function renderPlanilha(m){
     if(!showAllPrint && l.status==='impressa') return false;
     if(fornFilter==='__none__' && (l.fornecedor||'').trim()) return false;
     if(fornFilter && fornFilter!=='__none__' && (l.fornecedor||'')!==fornFilter) return false;
-    return (l.nome+' '+l.codigo+' '+(l.fornecedor||'')).toLowerCase().includes(search.toLowerCase());
+    if(locFilter==='__none__' && LOCS[l.localizacao]) return false;
+    if(locFilter && locFilter!=='__none__' && l.localizacao!==locFilter) return false;
+    return (l.nome+' '+l.codigo+' '+(l.fornecedor||'')+' '+(LOCS[l.localizacao]||'')).toLowerCase().includes(search.toLowerCase());
   });
   m.innerHTML = mobileBar('Planilha') + `
   <div class="hd"><div><h1>Planilha de etiquetas</h1><p>${filtered.length===labels.length? labels.length+' etiqueta(s) no total' : filtered.length+' de '+labels.length+' etiqueta(s)'}</p></div>
@@ -626,10 +657,16 @@ function renderPlanilha(m){
       ${forns.map(f=>`<option value="${esc(f)}"${fornFilter===f?' selected':''}>${esc(f)} (${labels.filter(l=>l.fornecedor===f).length})</option>`).join('')}
       <option value="__none__"${fornFilter==='__none__'?' selected':''}>Sem fornecedor (${labels.filter(l=>!(l.fornecedor||'').trim()).length})</option>
     </select>
+    <select id="p-loc" title="Filtrar por localização">
+      <option value="">Todas as localizações</option>
+      <option value="1"${locFilter==='1'?' selected':''}>1 – Andar de baixo (${labels.filter(l=>l.localizacao==='1').length})</option>
+      <option value="2"${locFilter==='2'?' selected':''}>2 – Andar de cima (${labels.filter(l=>l.localizacao==='2').length})</option>
+      <option value="__none__"${locFilter==='__none__'?' selected':''}>Sem localização (${labels.filter(l=>!LOCS[l.localizacao]).length})</option>
+    </select>
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
   </div>
   <div class="panel">
-  ${filtered.length? `<table><thead><tr><th>Produto</th><th>Fornecedor</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
+  ${filtered.length? `<table><thead><tr><th>Produto</th><th>Fornecedor</th><th>Código</th><th>Localização</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
     ${filtered.map(l=>rowHtml(l)).join('')}
   </tbody></table>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
   </div>`;
@@ -639,15 +676,20 @@ function renderPlanilha(m){
   const s=m.querySelector('#p-search'); s.oninput=()=>{search=s.value; renderPlanilha(m); s.focus(); s.selectionStart=s.selectionEnd=s.value.length;};
   m.querySelector('#p-showall').onchange=e=>{ setShowAll(e.target.checked); renderPlanilha(m); };
   m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
+  m.querySelector('#p-loc').onchange=e=>{ locFilter=e.target.value; renderPlanilha(m); };
   wireRows(m);
 }
 function rowHtml(l){
-  return `<tr data-id="${l.id}"><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
+  return `<tr data-id="${l.id}"><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td>${esc(l.codigo)}</td><td class="c-loc">${locMini(l)}</td><td class="c-qtd">${l.quantidade}</td>
   <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td>
   <td>${fmtDate(l.criadoEm)}</td>
   <td class="row-actions"><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button>${isAdmin()?`<button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button>`:''}</td></tr>`;
 }
 function wireRows(m){
+  m.querySelectorAll('[data-setloc]').forEach(b=>b.onclick=()=>{
+    const [id,v]=b.dataset.setloc.split('|'); const l=labels.find(x=>x.id===id); if(!l) return;
+    l.localizacao = (l.localizacao===v)?'':v; save(); renderPlanilha(m); toast(l.localizacao?('Localização: '+LOCS[v]+'.'):'Localização removida.');
+  });
   m.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{
     const l=labels.find(x=>x.id===b.dataset.toggle); l.status = l.status==='impressa'?'aguardando':'impressa'; save(); renderPlanilha(m);
   });
@@ -668,12 +710,14 @@ function wireRows(m){
     tr.querySelector('.c-nome').innerHTML=`<input value="${esc(l.nome)}" style="width:100%">`;
     tr.querySelector('.c-forn').innerHTML=`<input list="dl-forn-edit" value="${esc(l.fornecedor||'')}" style="width:100%;text-transform:uppercase"><datalist id="dl-forn-edit">${fornecedores().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
     tr.querySelector('.c-qtd').innerHTML=`<input type="number" min="1" value="${l.quantidade}" style="width:70px">`;
+    tr.querySelector('.c-loc').innerHTML=locPicker('e-loc',l.localizacao); wireLoc(tr);
     const acts=tr.querySelector('.row-actions');
     acts.innerHTML=`<button class="btn btn-accent btn-sm" data-save="${l.id}">Salvar</button><button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>`;
     acts.querySelector('[data-save]').onclick=()=>{
       l.nome=tr.querySelector('.c-nome input').value.trim()||l.nome;
       l.fornecedor=tr.querySelector('.c-forn input').value.trim().toUpperCase();
       l.quantidade=parseInt(tr.querySelector('.c-qtd input').value)||l.quantidade;
+      l.localizacao=getLoc(tr,'#e-loc');
       save(); renderPlanilha(document.getElementById('main'));
     };
     acts.querySelector('[data-cancel]').onclick=()=>renderPlanilha(document.getElementById('main'));
@@ -823,8 +867,8 @@ function renderImprimir(m){
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="i-all-status" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
     <label style="font-size:13.5px"><input type="checkbox" id="i-selall" ${pool.length&&pool.every(l=>printSel.has(l.id))?'checked':''}> Selecionar todas</label>
   </div>
-  ${pool.length? `<table><thead><tr><th></th><th>Produto</th><th>Código</th><th>Status</th></tr></thead><tbody id="i-tbody">
-    ${pool.map(l=>`<tr><td><input type="checkbox" class="i-chk" data-id="${l.id}" ${printSel.has(l.id)?'checked':''}></td><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td></tr>`).join('')}
+  ${pool.length? `<table><thead><tr><th></th><th>Produto</th><th>Código</th><th>Localização</th><th>Status</th></tr></thead><tbody id="i-tbody">
+    ${pool.map(l=>`<tr><td><input type="checkbox" class="i-chk" data-id="${l.id}" ${printSel.has(l.id)?'checked':''}></td><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td>${locTag(l.localizacao)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td></tr>`).join('')}
   </tbody></table>`: `<div class="empty">Nenhuma etiqueta aguardando impressão.</div>`}
   </div>
   <div class="panel">
