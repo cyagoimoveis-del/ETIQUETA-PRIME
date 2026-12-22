@@ -228,6 +228,11 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
   #p-tbody td:nth-child(7)::before{content:"Status: ";color:var(--muted);font-size:12px}
   #p-tbody td:nth-child(8)::before{content:"Criada em: ";color:var(--muted);font-size:12px}
 }
+.fab-scan{display:none}
+@media screen and (max-width:860px){
+  .fab-scan{display:block;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+  #main{padding-bottom:90px !important}
+}
 @media print{
   @page{size:A4;margin:0}
   body *{visibility:hidden}
@@ -290,6 +295,7 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <div class="wall"><i class="r"></i><i class="b"></i></div>
   </nav>
   <main id="main"></main>
+  <button type="button" id="fab-scan" class="fab-scan">📷 Ler código</button>
 </div>
 <div id="modal-root"></div>
 <div class="toast" id="toast"></div>
@@ -1083,6 +1089,7 @@ document.getElementById('file-import').onchange=(e)=>{
 setView('dashboard');
 initApp();
 document.getElementById('scan-close').onclick=fecharScanner;
+document.getElementById('fab-scan').onclick=abrirScanner;
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 </script>
