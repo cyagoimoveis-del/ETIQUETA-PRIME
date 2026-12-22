@@ -247,6 +247,7 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <button class="nav-item" data-view="importar">⇪ Importar lista</button>
     <button class="nav-item" data-view="planilha">▤ Planilha</button>
     <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
+    <button class="nav-item" data-view="historico">◷ Histórico</button>
     <div id="sync" class="sync local">○ Só neste aparelho</div>
     <div id="who" class="who"></div>
     <div class="sidebar-foot">
@@ -298,16 +299,18 @@ let sb=null, channel=null, pollTimer=null, fetchTimer=null, started=null;
 let lixeira=[], meuPapel='admin';
 let syncing=false, dirty=false, needRefetch=false, loaded=false, warnedErr=false;
 const synced=new Map();
-const toRow=l=>{ const d=new Date(l.criadoEm); return {id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString(),localizacao:(l.localizacao==='1'||l.localizacao==='2')?l.localizacao:'',localizacao_detalhe:String(l.localizacaoDetalhe||'')}; };
-const fromRow=r=>({id:r.id,nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor||'',quantidade:r.quantidade,status:r.status,criadoEm:new Date(r.criado_em).toISOString(),criadoPor:r.criado_por_email||'',impressaEm:r.impressa_em||'',impressaPor:r.impressa_por_email||'',deletadaEm:r.deletada_em||'',deletadaPor:r.deletada_por_email||'',localizacao:r.localizacao||'',localizacaoDetalhe:r.localizacao_detalhe||''});
-const sig=l=>JSON.stringify(fromRow(toRow(l)));
+const toRow=l=>{ const d=new Date(l.criadoEm); return {...(l.versao?{versao:l.versao}:{}),id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString(),localizacao:(l.localizacao==='1'||l.localizacao==='2')?l.localizacao:'',localizacao_detalhe:String(l.localizacaoDetalhe||'')}; };
+const fromRow=r=>({versao:r.versao,pdfEm:r.pdf_gerado_em||'',id:r.id,nome:r.nome,codigo:r.codigo,fornecedor:r.fornecedor||'',quantidade:r.quantidade,status:r.status,criadoEm:new Date(r.criado_em).toISOString(),criadoPor:r.criado_por_email||'',impressaEm:r.impressa_em||'',impressaPor:r.impressa_por_email||'',localizacao:r.localizacao||'',localizacaoDetalhe:r.localizacao_detalhe||''});
+const sig=l=>JSON.stringify({...fromRow(toRow(l)),versao:0});
+const novasVersoes=d=>(d||[]).forEach(r=>{ const x=labels.find(x=>x.id===r.id); if(x&&r.versao) x.versao=r.versao; });
+const stLabel=l=>l.status==='impressa'?'Impressa':(l.pdfEm?'PDF gerado':'Aguardando');
 function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
 function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
 function refreshAfterRemote(){
-  if(view==='planilha'&&document.querySelector('#p-tbody input')) return;
+  if(view==='planilha'&&document.querySelector('#p-tbody [data-save]')) return;
   if(view==='criar'||view==='importar') return;
   const a=document.activeElement;
-  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
+  if(a&&a.type!=='checkbox'&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
   render();
 }
 async function fetchAll(){
@@ -330,10 +333,10 @@ function maybeMigrate(){
 }
 async function loadRemote(first){
   try{
-    const all=await fetchAll(), remote=all.filter(l=>!l.deletadaEm), trash=all.filter(l=>l.deletadaEm);
+    const all=await fetchAll(), remote=all;
     if(!first&&(syncing||!sameAsRemote())){ needRefetch=true; return; }
     synced.clear(); remote.forEach(r=>synced.set(String(r.id),sig(r)));
-    labels=remote; lixeira=trash;
+    labels=remote;
     if(first){ loaded=true; maybeMigrate(); }
     setSync('db'); refreshAfterRemote();
   }catch(e){ setSync('err'); toast('Não foi possível carregar o banco: '+(e.message||e)); }
@@ -349,22 +352,21 @@ async function syncUp(){
       const ups=[...cur].filter(([id,l])=>synced.get(id)!==sig(l));
       for(let i=0;i<ups.length;i+=100){
         const chunk=ups.slice(i,i+100);
-        const {error}=await sb.from('labels').upsert(chunk.map(([,l])=>toRow(l)),{onConflict:'id'});
+        const {data,error}=await sb.from('labels').upsert(chunk.map(([,l])=>toRow(l)),{onConflict:'id',defaultToNull:false}).select();
+        novasVersoes(data);
         if(!error){ chunk.forEach(([id,l])=>synced.set(id,sig(l))); continue; }
-        if(error.code!=='23505') throw error;
+        if(error.code!=='23505'&&error.code!=='P0409') throw error;
         for(const [id,l] of chunk){   // código repetido: testa um a um
-          const r=await sb.from('labels').upsert(toRow(l),{onConflict:'id'});
+          const r=await sb.from('labels').upsert(toRow(l),{onConflict:'id',defaultToNull:false}).select();
+          novasVersoes(r.data);
           if(!r.error){ synced.set(id,sig(l)); }
+          else if(r.error.code==='P0409'){ synced.set(id,sig(l)); needRefetch=true; toast('Conflito: '+l.codigo+' foi alterada por outra pessoa. Refaça sua alteração.'); }
           else if(r.error.code==='23505'){ labels=labels.filter(x=>String(x.id)!==id); toast('O código '+l.codigo+' já existe no banco (em uma etiqueta ativa ou excluída). Etiqueta descartada.'); refreshAfterRemote(); }
           else throw r.error;
         }
       }
-      const gone=[...synced.keys()].filter(id=>!cur.has(id));
-      for(let i=0;i<gone.length;i+=100){
-        const ids=gone.slice(i,i+100);
-        const {error}=await sb.from('labels').update({deletada_em:new Date().toISOString()}).in('id',ids);
-        if(error) throw error; ids.forEach(id=>synced.delete(id)); needRefetch=true;
-      }
+      const gone=[...synced.keys()].filter(id=>!cur.has(id));   // só o botão Excluir apaga do banco
+      if(gone.length){ gone.forEach(id=>synced.delete(id)); needRefetch=true; }
     }while(dirty);
     warnedErr=false; setSync('db');
   }catch(e){
@@ -503,6 +505,7 @@ function renderView(){
   if(view==='criar') return renderCriar(m);
   if(view==='planilha') return renderPlanilha(m);
   if(view==='imprimir') return renderImprimir(m);
+  if(view==='historico') return renderHistorico(m);
 }
 
 function mobileBar(title){
@@ -510,6 +513,26 @@ function mobileBar(title){
 }
 function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>document.getElementById('sidebar').classList.add('open'); }
 
+let selP=new Set();
+function grafico(){
+  const dias=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-6+i); return d; });
+  const n=dias.map(d=>labels.filter(l=>new Date(l.criadoEm).toDateString()===d.toDateString()).length), max=Math.max(1,...n);
+  const imp=labels.filter(l=>l.status==='impressa').length, pct=labels.length?Math.round(imp*100/labels.length):0;
+  return `<div class="panel"><h3 style="margin-top:0">Criadas nos últimos 7 dias</h3><div style="display:flex;gap:8px;align-items:flex-end;height:120px">${n.map((v,i)=>`<div style="flex:1;text-align:center;font-size:12px">${v}<div style="height:${v*80/max}px;background:var(--accent);border-radius:4px 4px 0 0"></div>${dias[i].getDate()}/${dias[i].getMonth()+1}</div>`).join('')}</div>
+  <p style="margin-bottom:4px">${pct}% já impressas</p><progress value="${pct}" max="100" style="width:100%"></progress></div>`;
+}
+async function renderHistorico(m){
+  m.innerHTML=mobileBar('Histórico')+`<div class="hd"><div><h1>Histórico</h1><p>Últimas 500 atividades</p></div></div><div class="filters"><input class="search" id="h-q" placeholder="Filtrar por funcionário, operação, produto ou data"></div><div class="panel" id="h-box">Carregando…</div>`;
+  wireHam();
+  const box=m.querySelector('#h-box'), q=m.querySelector('#h-q');
+  if(!sb){ box.textContent='Disponível só com o Supabase.'; return; }
+  const {data,error}=await sb.from('historico').select('*').order('em',{ascending:false}).limit(500);
+  if(error){ box.textContent='Histórico indisponível. Rode o arquivo supabase-update-3.sql no Supabase.'; return; }
+  const linhas=data.map(h=>[fmtDate(h.em),h.usuario,h.operacao,h.produto,h.codigo]);
+  const draw=()=>{ const f=linhas.filter(r=>r.join(' ').toLowerCase().includes(q.value.toLowerCase()));
+    box.innerHTML=f.length?`<table><thead><tr><th>Data</th><th>Funcionário</th><th>Operação</th><th>Produto</th><th>Código</th></tr></thead><tbody>${f.map(r=>`<tr>${r.map(c=>`<td>${esc(c||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma atividade encontrada.</div>'; };
+  q.oninput=draw; draw();
+}
 function renderDashboard(m){
   const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
   const recentes=[...labels].sort((a,b)=>b.criadoEm.localeCompare(a.criadoEm)).slice(0,5);
@@ -517,25 +540,29 @@ function renderDashboard(m){
   <div class="hd"><div><h1>Painel</h1><p>Visão geral das suas etiquetas</p></div>
     <div style="display:flex;gap:8px"><button class="btn btn-accent" id="d-nova">+ Nova etiqueta</button></div></div>
   ${backupBanner()}
-  <div class="cards">
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="card"><div class="n">⎙ ${labels.filter(l=>l.status!=='impressa'&&l.pdfEm).length}</div><div class="l">PDF gerado, falta confirmar</div></div>
     <div class="card"><div class="n">${total}</div><div class="l">Etiquetas criadas</div></div>
     <div class="card"><div class="n">${aguardando}</div><div class="l">Aguardando impressão</div></div>
     <div class="card"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
   </div>
+  ${grafico()}
   <div class="panel"><h3 style="margin-top:0">Últimas etiquetas</h3>
   ${recentes.length? `<table><thead><tr><th>Produto</th><th>Código</th><th>Status</th><th>Criada em</th></tr></thead><tbody>
-    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span>${l.status==='impressa'&&l.impressaEm?'<br><small>'+fmtDate(l.impressaEm)+'<br>'+esc(l.impressaPor)+'</small>':''}</td><td>${fmtDate(l.criadoEm)}${l.criadoPor?'<br><small>'+esc(l.criadoPor)+'</small>':''}</td></tr>`).join('')}
+    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${stLabel(l)}</span>${l.status==='impressa'&&l.impressaEm?'<br><small>'+fmtDate(l.impressaEm)+'<br>'+esc(l.impressaPor)+'</small>':''}</td><td>${fmtDate(l.criadoEm)}${l.criadoPor?'<br><small>'+esc(l.criadoPor)+'</small>':''}</td></tr>`).join('')}
   </tbody></table>` : `<div class="empty">Nenhuma etiqueta ainda. Crie a primeira em “Nova etiqueta”.</div>`}
   </div>
   <div style="display:flex;gap:10px;margin-top:16px">
     <button class="btn btn-ghost" id="d-sheet">Ver planilha</button>
     <button class="btn btn-ghost" id="d-print">Imprimir etiquetas</button>
+    <button class="btn btn-pdf" id="d-pdf">⬇ GERAR PDF das pendentes</button>
   </div>`;
   wireHam();
   m.querySelector('#d-nova').onclick=()=>setView('criar');
   const bb=m.querySelector('#d-backup'); if(bb) bb.onclick=exportBackup;
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
+  m.querySelector('#d-pdf').onclick=()=>{ printInit=true; printSel=new Set(labels.filter(l=>l.status!=='impressa').map(l=>l.id)); setView('imprimir'); gerarPDF(); };
 }
 
 function renderCriar(m){
@@ -643,8 +670,10 @@ function renderPlanilha(m){
     </select>
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
   </div>
+  <div class="filters"><select id="m-op"><option value="">Edição em massa…</option><option value="forn">Trocar fornecedor</option><option value="1">Mover para andar de baixo</option><option value="2">Mover para andar de cima</option><option value="impressa">Marcar como impressa</option><option value="aguardando">Voltar para aguardando</option></select>
+    <input id="m-val" placeholder="Novo fornecedor"><button class="btn btn-ghost" id="m-go">Aplicar às selecionadas</button></div>
   <div class="panel">
-  ${filtered.length? `<table><thead><tr><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
+  ${filtered.length? `<table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
     ${filtered.map(l=>rowHtml(l)).join('')}
   </tbody></table>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter&&!locFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
   </div>`;
@@ -656,10 +685,21 @@ function renderPlanilha(m){
   m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
   m.querySelector('#p-loc').onchange=e=>{ locFilter=e.target.value; renderPlanilha(m); };
   wireRows(m);
+  m.querySelectorAll('.p-chk').forEach(c=>c.onchange=()=>c.checked?selP.add(c.dataset.id):selP.delete(c.dataset.id));
+  const all=m.querySelector('#p-all'); if(all){ all.checked=filtered.every(l=>selP.has(l.id)); all.onchange=()=>{ filtered.forEach(l=>all.checked?selP.add(l.id):selP.delete(l.id)); renderPlanilha(m); }; }
+  m.querySelector('#m-go').onclick=()=>{
+    const op=m.querySelector('#m-op').value, val=m.querySelector('#m-val').value.trim().toUpperCase();
+    const ids=new Set(filtered.filter(l=>selP.has(l.id)).map(l=>l.id));
+    if(!op||!ids.size||(op==='forn'&&!val)){ toast('Escolha a ação e as etiquetas (e o fornecedor, se for o caso).'); return; }
+    confirmModal('Edição em massa','Alterar '+ids.size+' etiqueta(s)?',()=>{
+      labels.forEach(l=>{ if(!ids.has(l.id)) return; if(op==='forn') l.fornecedor=val; else if(op==='1'||op==='2') l.localizacao=op; else l.status=op; });
+      selP.clear(); save(); renderPlanilha(m); toast('Alterações aplicadas.');
+    });
+  };
 }
 function rowHtml(l){
-  return `<tr data-id="${l.id}"><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td class="c-loc">${locBadge(l)}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
-  <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td>
+  return `<tr data-id="${l.id}"><td><input type="checkbox" class="p-chk" data-id="${l.id}" ${selP.has(l.id)?'checked':''}></td><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td class="c-loc">${locBadge(l)}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
+  <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${stLabel(l)}</span></td>
   <td>${fmtDate(l.criadoEm)}</td>
   <td class="row-actions"><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button>${isAdmin()?`<button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button>`:''}</td></tr>`;
 }
@@ -668,8 +708,20 @@ function wireRows(m){
     const l=labels.find(x=>x.id===b.dataset.toggle); l.status = l.status==='impressa'?'aguardando':'impressa'; save(); renderPlanilha(m);
   });
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    confirmModal('Excluir etiqueta',(SB_OK?'A etiqueta sai da lista, mas continua guardada no banco e o administrador pode recuperá-la. Excluir?':'Esta ação não pode ser desfeita. Deseja excluir esta etiqueta?'), ()=>{
-      labels = labels.filter(x=>x.id!==b.dataset.del); save(); renderPlanilha(m); toast('Etiqueta excluída.');
+    const id=b.dataset.del;
+    confirmModal('Excluir etiqueta','A etiqueta será excluída definitivamente e não poderá ser recuperada pelo sistema. Continuar?', async()=>{
+      if(sb){
+        if(syncing){ toast('Aguarde a sincronização terminar e tente novamente.'); return; }
+        try{
+          const {data,error}=await sb.from('labels').delete().eq('id',id).select('id');
+          if(error){ toast('Erro ao excluir: '+error.message); return; }
+          if(!data||!data.length){ toast('Nada foi excluído: a etiqueta não existe mais ou seu usuário não tem permissão de DELETE.'); return; }
+        }catch(e){ toast('Erro ao excluir: '+e.message); return; }
+        synced.delete(String(id));
+      }
+      labels=labels.filter(x=>String(x.id)!==String(id)); printSel.delete(id); selP.delete(id);
+      if(!sb) save();
+      render(); toast('Etiqueta excluída.');
     });
   });
   m.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>{
@@ -830,7 +882,9 @@ async function gerarPDF(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const fn=`etiquetas-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
   if(await baixar(fn,doc.output('arraybuffer'))){
-    toast('PDF gerado: '+fn); renderImprimir(document.getElementById('main'));
+    toast('PDF gerado: '+fn);
+    const em=new Date().toISOString(); chosen.forEach(l=>l.pdfEm=em);
+    if(sb) sb.from('labels').update({pdf_gerado_em:em}).in('id',chosen.map(l=>l.id)).then(r=>{ if(r.error) toast('PDF baixado, mas não registrado no histórico.'); }); renderImprimir(document.getElementById('main'));
   }
 }
 function renderPreview(m){
@@ -858,7 +912,7 @@ function renderImprimir(m){
     <label style="font-size:13.5px"><input type="checkbox" id="i-selall" ${pool.length&&pool.every(l=>printSel.has(l.id))?'checked':''}> Selecionar todas</label>
   </div>
   ${pool.length? `<table><thead><tr><th></th><th>Produto</th><th>Código</th><th>Status</th></tr></thead><tbody id="i-tbody">
-    ${pool.map(l=>`<tr><td><input type="checkbox" class="i-chk" data-id="${l.id}" ${printSel.has(l.id)?'checked':''}></td><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${l.status==='impressa'?'Impressa':'Aguardando'}</span></td></tr>`).join('')}
+    ${pool.map(l=>`<tr><td><input type="checkbox" class="i-chk" data-id="${l.id}" ${printSel.has(l.id)?'checked':''}></td><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${stLabel(l)}</span></td></tr>`).join('')}
   </tbody></table>`: `<div class="empty">Nenhuma etiqueta aguardando impressão.</div>`}
   </div>
   <div class="panel">
@@ -870,6 +924,7 @@ function renderImprimir(m){
       <div class="field"><label>Margem (mm)</label><input id="cfg-margin" type="number" min="5" max="25" step="0.5" value="${printCfg.margin}"></div>
     </div>
     <div id="pv-info" style="color:var(--muted);font-size:13px;margin-bottom:14px"></div>
+    <label style="font-size:13px">Zoom da folha <input type="range" id="pv-zoom" min="30" max="100" value="100"></label>
     <div class="pages" id="pv-area"></div>
     <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div>
   </div>`;
@@ -889,6 +944,7 @@ function renderImprimir(m){
   const bind=(id,key,int)=>m.querySelector(id).addEventListener(int?'change':'input',e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ printCfg[key]=v; renderPreview(m); } });
   bind('#cfg-cols','cols',1); bind('#cfg-rows','rows',1); bind('#cfg-gap','gap'); bind('#cfg-margin','margin');
   renderPreview(m);
+  m.querySelector('#pv-zoom').oninput=e=>m.querySelector('#pv-area').style.zoom=e.target.value/100;
 }
 
 function backupBanner(){
@@ -976,7 +1032,7 @@ document.getElementById('file-import').onchange=(e)=>{
     try{
       const imported=JSON.parse(reader.result);
       if(!Array.isArray(imported)) throw new Error('formato inválido');
-      confirmModal('Importar backup', 'Isso substituirá os dados atuais por '+imported.length+' etiqueta(s) do arquivo. As etiquetas que não estiverem no arquivo irão para a lixeira (se o banco estiver ativo, vale para todos). Continuar?', ()=>{
+      confirmModal('Importar backup', 'Isso substituirá os dados atuais por '+imported.length+' etiqueta(s) do arquivo. Com o banco online, a importação não apaga etiquetas: as que não estiverem no arquivo continuam salvas. Continuar?', ()=>{
         labels=imported; save(); toast('Backup importado.'); render();
       });
     }catch(err){ toast('Arquivo inválido.'); }
