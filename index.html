@@ -247,8 +247,6 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <button class="nav-item" data-view="importar">⇪ Importar lista</button>
     <button class="nav-item" data-view="planilha">▤ Planilha</button>
     <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
-    <button class="nav-item" data-view="lixeira" data-admin data-sbonly>🗑 Lixeira</button>
-    <button class="nav-item" data-view="equipe" data-admin data-sbonly>☻ Equipe</button>
     <div id="sync" class="sync local">○ Só neste aparelho</div>
     <div id="who" class="who"></div>
     <div class="sidebar-foot">
@@ -306,6 +304,7 @@ const sig=l=>JSON.stringify(fromRow(toRow(l)));
 function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
 function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
 function refreshAfterRemote(){
+  if(view==='planilha'&&document.querySelector('#p-tbody input')) return;
   if(view==='criar'||view==='importar') return;
   const a=document.activeElement;
   if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
@@ -356,7 +355,7 @@ async function syncUp(){
         for(const [id,l] of chunk){   // código repetido: testa um a um
           const r=await sb.from('labels').upsert(toRow(l),{onConflict:'id'});
           if(!r.error){ synced.set(id,sig(l)); }
-          else if(r.error.code==='23505'){ labels=labels.filter(x=>String(x.id)!==id); toast('O código '+l.codigo+' já existe no banco (ativa ou na lixeira). Etiqueta descartada.'); refreshAfterRemote(); }
+          else if(r.error.code==='23505'){ labels=labels.filter(x=>String(x.id)!==id); toast('O código '+l.codigo+' já existe no banco (em uma etiqueta ativa ou excluída). Etiqueta descartada.'); refreshAfterRemote(); }
           else throw r.error;
         }
       }
@@ -426,30 +425,6 @@ function wireAuthExtras(){
   document.getElementById('btn-pass').onclick=()=>{ document.getElementById('np-err').textContent=''; showAuth(); authMode('newpass-form'); document.getElementById('sidebar').classList.remove('open'); };
 }
 
-/* ===== Lixeira e Equipe (administrador) ===== */
-function renderLixeira(m){
-  m.innerHTML=mobileBar('Lixeira')+`<div class="hd"><div><h1>Lixeira</h1><p>${lixeira.length} etiqueta(s) excluída(s). Restaure se foi engano.</p></div>${lixeira.length?'<button class="btn btn-danger" id="lx-empty">Esvaziar lixeira</button>':''}</div>
-  <div class="panel">${lixeira.length?`<table><thead><tr><th>Produto</th><th>Código</th><th>Qtd</th><th>Excluída</th><th>Ações</th></tr></thead><tbody>${lixeira.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td>${l.quantidade}</td><td>${fmtDate(l.deletadaEm)}<br><small>${esc(l.deletadaPor)}</small></td><td class="row-actions"><button class="btn btn-accent btn-sm" data-rest="${l.id}">Restaurar</button><button class="btn btn-danger btn-sm" data-purge="${l.id}">Excluir de vez</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">A lixeira está vazia.</div>'}</div>`;
-  wireHam();
-  const after=async(error,msg)=>{ if(error) toast('Não foi possível: '+error.message); else { toast(msg); await loadRemote(false); } };
-  m.querySelectorAll('[data-rest]').forEach(b=>b.onclick=async()=>{ const {error}=await sb.from('labels').update({deletada_em:null}).eq('id',b.dataset.rest); after(error,'Etiqueta restaurada.'); });
-  m.querySelectorAll('[data-purge]').forEach(b=>b.onclick=()=>confirmModal('Excluir de vez','Esta etiqueta será apagada definitivamente e não poderá ser recuperada. Continuar?',async()=>{ const {error}=await sb.from('labels').delete().eq('id',b.dataset.purge); after(error,'Etiqueta apagada definitivamente.'); }));
-  const em=m.querySelector('#lx-empty'); if(em) em.onclick=()=>confirmModal('Esvaziar lixeira','Todas as '+lixeira.length+' etiquetas da lixeira serão apagadas definitivamente. Continuar?',async()=>{ const {error}=await sb.from('labels').delete().in('id',lixeira.map(l=>l.id)); after(error,'Lixeira esvaziada.'); });
-}
-async function renderEquipe(m){
-  m.innerHTML=mobileBar('Equipe')+`<div class="hd"><div><h1>Equipe</h1><p>Defina quem pode excluir etiquetas e importar backup</p></div></div><div class="panel" id="eq-body">Carregando…</div>`; wireHam();
-  const box=m.querySelector('#eq-body');
-  if(!sb){ box.textContent='Disponível só com o Supabase configurado.'; return; }
-  const {data,error}=await sb.from('perfis').select('*').order('email');
-  if(!document.getElementById('eq-body')) return;
-  if(error){ box.textContent='Não foi possível carregar a equipe. Rode o arquivo supabase-update-2.sql no Supabase.'; return; }
-  box.innerHTML=`<table><thead><tr><th>E-mail</th><th>Perfil</th></tr></thead><tbody>${data.map(p=>`<tr><td>${esc(p.email||'')}</td><td><select data-uid="${p.user_id}"><option value="colaborador"${p.papel==='colaborador'?' selected':''}>Colaborador</option><option value="admin"${p.papel==='admin'?' selected':''}>Administrador</option></select></td></tr>`).join('')}</tbody></table>
-  <p style="color:var(--muted);font-size:13px">Colaborador: cadastra, edita e imprime. Administrador: também exclui, restaura, esvazia a lixeira e importa backup. Quem você criar no Supabase entra como colaborador.</p>`;
-  box.querySelectorAll('select').forEach(sel=>sel.onchange=async()=>{ const {error}=await sb.from('perfis').update({papel:sel.value}).eq('user_id',sel.dataset.uid); toast(error?'Não foi possível alterar: '+error.message:'Perfil atualizado.'); if(!error&&sel.dataset.uid===started) carregarPapel(started); });
-}
-
-/* ===== Leitor de código de barras (câmera) ===== */
-let scanStream=null, scanStop=null;
 function carregarZXing(){ return new Promise((res,rej)=>{ if(window.ZXing) return res(); const t=document.createElement('script'); t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; t.onload=res; t.onerror=rej; document.head.appendChild(t); }); }
 function fecharScanner(){
   if(scanStop){ try{ scanStop(); }catch(e){} scanStop=null; }
@@ -528,8 +503,6 @@ function renderView(){
   if(view==='criar') return renderCriar(m);
   if(view==='planilha') return renderPlanilha(m);
   if(view==='imprimir') return renderImprimir(m);
-  if(view==='lixeira') return renderLixeira(m);
-  if(view==='equipe') return renderEquipe(m);
 }
 
 function mobileBar(title){
@@ -695,7 +668,7 @@ function wireRows(m){
     const l=labels.find(x=>x.id===b.dataset.toggle); l.status = l.status==='impressa'?'aguardando':'impressa'; save(); renderPlanilha(m);
   });
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    confirmModal('Excluir etiqueta',(SB_OK?'A etiqueta vai para a lixeira e pode ser restaurada. Excluir?':'Esta ação não pode ser desfeita. Deseja excluir esta etiqueta?'), ()=>{
+    confirmModal('Excluir etiqueta',(SB_OK?'A etiqueta sai da lista, mas continua guardada no banco e o administrador pode recuperá-la. Excluir?':'Esta ação não pode ser desfeita. Deseja excluir esta etiqueta?'), ()=>{
       labels = labels.filter(x=>x.id!==b.dataset.del); save(); renderPlanilha(m); toast('Etiqueta excluída.');
     });
   });
@@ -707,7 +680,7 @@ function wireRows(m){
     save(); renderPlanilha(m); toast('Etiqueta duplicada.');
   });
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
-    const tr=b.closest('tr'); const l=labels.find(x=>x.id===b.dataset.edit);
+    const tr=b.closest('tr'); const l=labels.find(x=>x.id===b.dataset.edit); const base=sig(l);
     tr.querySelector('.c-nome').innerHTML=`<input value="${esc(l.nome)}" style="width:100%">`;
     tr.querySelector('.c-forn').innerHTML=`<input list="dl-forn-edit" value="${esc(l.fornecedor||'')}" style="width:100%;text-transform:uppercase"><datalist id="dl-forn-edit">${fornecedores().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
     tr.querySelector('.c-loc').innerHTML=`<div class="loc-mini" data-val="${l.localizacao||''}">
@@ -724,12 +697,19 @@ function wireRows(m){
     const acts=tr.querySelector('.row-actions');
     acts.innerHTML=`<button class="btn btn-accent btn-sm" data-save="${l.id}">Salvar</button><button class="btn btn-ghost btn-sm" data-cancel>Cancelar</button>`;
     acts.querySelector('[data-save]').onclick=()=>{
+      const atual=labels.find(x=>x.id===l.id);
+      if(!atual){ toast('Esta etiqueta foi excluída por outra pessoa.'); renderPlanilha(document.getElementById('main')); return; }
+      const gravar=()=>{
+        const l=labels.find(x=>x.id===atual.id); if(!l) return;
       l.nome=tr.querySelector('.c-nome input').value.trim()||l.nome;
       l.fornecedor=tr.querySelector('.c-forn input').value.trim().toUpperCase();
       l.quantidade=parseInt(tr.querySelector('.c-qtd input').value)||l.quantidade;
       l.localizacao=tr.querySelector('.c-loc .loc-mini').dataset.val||'';
       l.localizacaoDetalhe=tr.querySelector('.c-loc .c-loc-det').value.trim();
-      save(); renderPlanilha(document.getElementById('main'));
+        save(); renderPlanilha(document.getElementById('main'));
+      };
+      if(sig(atual)!==base) confirmModal('Etiqueta alterada por outra pessoa','Ela mudou enquanto você editava. Substituir pelos seus dados?',gravar);
+      else gravar();
     };
     acts.querySelector('[data-cancel]').onclick=()=>renderPlanilha(document.getElementById('main'));
   });
@@ -850,7 +830,6 @@ async function gerarPDF(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const fn=`etiquetas-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
   if(await baixar(fn,doc.output('arraybuffer'))){
-    chosen.forEach(l=>{ l.status='impressa'; printSel.delete(l.id); }); save();
     toast('PDF gerado: '+fn); renderImprimir(document.getElementById('main'));
   }
 }
@@ -872,7 +851,7 @@ function renderImprimir(m){
   const opt=(a,b,v)=>Array.from({length:b-a+1},(_,i)=>`<option value="${a+i}"${a+i===v?' selected':''}>${a+i}</option>`).join('');
   m.innerHTML = mobileBar('Imprimir') + `
   <div class="hd"><div><h1>Imprimir etiquetas</h1><p>Selecione as etiquetas e clique em GERAR PDF — o download começa na hora</p></div>
-    <button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" id="i-conf">Confirmar impressão</button><button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div></div>
   <div class="panel">
   <div class="toolbar">
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="i-all-status" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
@@ -896,6 +875,14 @@ function renderImprimir(m){
   </div>`;
   wireHam();
   m.querySelectorAll('.js-pdf').forEach(b=>b.onclick=gerarPDF);
+  m.querySelector('#i-conf').onclick=()=>{
+    const ids=new Set(labels.filter(l=>printSel.has(l.id)&&l.status!=='impressa').map(l=>l.id));
+    if(!ids.size){ toast('Selecione etiquetas aguardando impressão.'); return; }
+    confirmModal('Confirmar impressão',ids.size+' etiqueta(s) saíram corretamente da impressora?',()=>{
+      labels.forEach(l=>{ if(ids.has(l.id)){ l.status='impressa'; printSel.delete(l.id); } });
+      save(); renderImprimir(m); toast('Impressão confirmada.');
+    });
+  };
   m.querySelector('#i-all-status').onchange=(e)=>{setShowAll(e.target.checked); renderImprimir(m);};
   m.querySelector('#i-selall').onchange=(e)=>{ pool.forEach(l=> e.target.checked? printSel.add(l.id): printSel.delete(l.id)); renderImprimir(m); };
   m.querySelectorAll('.i-chk').forEach(c=>c.onchange=()=>{ c.checked? printSel.add(c.dataset.id): printSel.delete(c.dataset.id); renderPreview(m); });
