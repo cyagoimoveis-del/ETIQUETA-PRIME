@@ -1,0 +1,26 @@
+ETIQUETA PRO — ARQUIVOS PWA
+
+Arquivos:
+- manifest.webmanifest
+- sw.js
+- icon-192.png
+- icons/icon-512.png
+- TRECHO-PARA-INDEX.html.txt
+
+COMO PUBLICAR:
+1. Abra o repositório ETIQUETA-PRIME no GitHub.
+2. Envie os arquivos mantendo as pastas exatamente como estão.
+3. No index.html, mantenha as tags manifest e apple-touch-icon que já existem.
+4. Abra TRECHO-PARA-INDEX.html.txt e copie o script.
+5. Cole o script no index.html imediatamente antes de </body>.
+6. Salve/commite as alterações e aguarde o GitHub Pages atualizar.
+
+IMPORTANTE:
+- Não substitua o index.html inteiro por este pacote.
+- Não altere as configurações/chaves do Supabase.
+- O Service Worker guarda apenas a estrutura estática do app. Ele NÃO guarda nem altera dados do Supabase.
+- Offline: o app pode abrir a estrutura, mas login, sincronização e operações no banco exigem internet.
+
+INSTALAR:
+Android/Chrome: abra o site, menu ⋮ > Instalar app (ou Adicionar à tela inicial).
+iPhone/Safari: abra o site, Compartilhar > Adicionar à Tela de Início.
