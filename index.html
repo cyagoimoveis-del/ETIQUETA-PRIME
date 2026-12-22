@@ -169,7 +169,12 @@ tr:last-child td{border-bottom:none}
 .auth-ok{color:var(--ok);font-size:13px;margin-top:6px}
 .scan{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 .scan.show{display:flex}
-.scan video{width:100%;max-width:520px;border-radius:12px;border:3px solid var(--red);background:#000}
+.scan-box{position:relative;width:min(100%,520px);aspect-ratio:2/1;border:3px solid var(--red);border-radius:12px;overflow:hidden;background:#000}
+.scan video{width:100%;height:100%;object-fit:cover}
+.scan-line{position:absolute;left:4%;right:4%;height:3px;background:#ff2d2d;box-shadow:0 0 14px 4px #ff2d2d;top:8%;display:none;animation:varrer 1.4s ease-in-out infinite alternate}
+.scan-box.lendo .scan-line{display:block}
+.scan-box.ok{border-color:#22c55e;box-shadow:0 0 24px #22c55e}
+@keyframes varrer{to{top:90%}}
 .scan-st{color:#fff;text-align:center;font-size:14px}
 td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-all}
 .wall{flex:none;margin:14px -14px -18px;height:46px;display:flex;flex-direction:column}
@@ -263,7 +268,7 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <button type="button" class="auth-link" id="np-cancel">Cancelar</button>
   </form>
 </div>
-<div id="scan" class="scan"><video id="scan-video" playsinline muted></video><div id="scan-st" class="scan-st"></div><button class="btn btn-accent" id="scan-close">Fechar</button></div>
+<div id="scan" class="scan"><div id="scan-box" class="scan-box"><video id="scan-video" playsinline muted></video><div class="scan-line"></div></div><div id="scan-st" class="scan-st"></div><button class="btn btn-accent" id="scan-close">Fechar</button></div>
 <div id="app">
   <nav class="sidebar" id="sidebar">
     <div class="brand"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
@@ -454,6 +459,7 @@ function wireAuthExtras(){
 
 function carregarZXing(){ return new Promise((res,rej)=>{ if(window.ZXing) return res(); const t=document.createElement('script'); t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; t.onload=res; t.onerror=rej; document.head.appendChild(t); }); }
 function fecharScanner(){
+  document.getElementById('scan-box').classList.remove('lendo','ok');
   if(scanStop){ try{ scanStop(); }catch(e){} scanStop=null; }
   if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
   const v=document.getElementById('scan-video'); v.srcObject=null; document.getElementById('scan').classList.remove('show');
@@ -462,7 +468,15 @@ async function abrirScanner(){
   document.getElementById('scan').classList.add('show');
   const video=document.getElementById('scan-video'), st=document.getElementById('scan-st');
   st.textContent='Aponte a câmera para o código de barras…';
-  const done=code=>{ fecharScanner(); search=code; showAllPrint=true; setView('planilha'); toast('Código lido: '+code); };
+  const box=document.getElementById('scan-box'), g=sheetGeo();
+  if(g) box.style.aspectRatio=g.w+'/'+g.h;   // mesmo formato da etiqueta
+  video.onplaying=()=>{ box.classList.add('lendo'); st.textContent='Lendo… centralize o código na moldura'; };
+  let lido=false;
+  const done=code=>{
+    if(lido) return; lido=true;
+    box.classList.remove('lendo'); box.classList.add('ok'); video.pause(); st.textContent='✔ Código lido: '+code; navigator.vibrate?.(120);
+    setTimeout(()=>{ if(!box.classList.contains('ok')) return; fecharScanner(); search=code; showAllPrint=true; setView('planilha'); toast('Código lido: '+code); },900);
+  };
   try{
     if('BarcodeDetector' in window){
       const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});
