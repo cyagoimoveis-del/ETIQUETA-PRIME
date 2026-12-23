@@ -1133,7 +1133,11 @@ function renderPlanilha(m){
   wireHam();
   m.querySelector('#p-nova').onclick=()=>setView('criar');
   m.querySelector('#p-scan').onclick=abrirScanner;
-  const s=m.querySelector('#p-search'); s.oninput=()=>{search=s.value; renderPlanilha(m); s.focus(); s.selectionStart=s.selectionEnd=s.value.length;};
+  const s=m.querySelector('#p-search'); s.oninput=()=>{
+    search=s.value; renderPlanilha(m);
+    const ns=m.querySelector('#p-search');
+    if(ns){ ns.focus(); ns.selectionStart=ns.selectionEnd=ns.value.length; }
+  };
   m.querySelector('#p-showall').onchange=e=>{ setShowAll(e.target.checked); renderPlanilha(m); };
   m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
   m.querySelector('#p-loc').onchange=e=>{ locFilter=e.target.value; renderPlanilha(m); };
