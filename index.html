@@ -506,6 +506,25 @@ tbody tr:hover{background:#F7F9FD}
 
 
 
+
+/* ===== ETIQUETA AI: interface inicial ===== */
+.etai-fab{position:fixed;right:22px;bottom:22px;z-index:60;border:0;border-radius:999px;background:#E5252A;color:#fff;padding:14px 20px;font:700 14px Inter,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.24);cursor:pointer}
+.etai-fab:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.etai-panel{position:fixed;right:22px;bottom:82px;z-index:60;width:min(390px,calc(100vw - 28px));height:min(560px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 16px 48px rgba(0,0,0,.28)}
+.etai-panel.open{display:flex}
+.etai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:#111842;color:#fff;border-bottom:3px solid #E5252A}
+.etai-head strong{font-size:15px}.etai-head small{display:block;color:rgba(255,255,255,.7);font-size:11px;margin-top:3px}
+.etai-close{border:0;background:transparent;color:#fff;font-size:24px;line-height:1;padding:4px 8px;cursor:pointer}
+.etai-body{padding:16px;overflow:auto;flex:1}
+.etai-welcome{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:13px;line-height:1.5}
+.etai-status{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--muted);font-size:12px;line-height:1.45}
+.etai-dot{width:8px;height:8px;flex:none;margin-top:4px;border-radius:50%;background:#E5A000}
+.etai-compose{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px}
+.etai-compose input{min-width:0;flex:1;border-radius:9px}
+.etai-compose button{border:0;border-radius:9px;background:var(--accent);color:#fff;padding:0 14px;font-weight:700}
+.etai-compose button:disabled,.etai-compose input:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:640px){.etai-fab{right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));padding:13px 16px}.etai-panel{right:10px;bottom:calc(132px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);height:min(68dvh,560px)}}
+
 </style>
 </head>
 <body>
@@ -1509,5 +1528,28 @@ document.getElementById('fab-scan').onclick=abrirScanner;
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 </script>
+
+<!-- Etiqueta AI: janela inicial; conexão com IA será ativada na etapa de backend seguro -->
+<button class="etai-fab" id="etai-open" type="button" aria-controls="etai-panel" aria-expanded="false">✦ Etiqueta AI</button>
+<section class="etai-panel" id="etai-panel" aria-label="Assistente Etiqueta AI">
+  <header class="etai-head"><div><strong>✦ Etiqueta AI</strong><small>Assistente do Etiqueta Pro</small></div><button class="etai-close" id="etai-close" type="button" aria-label="Fechar">×</button></header>
+  <div class="etai-body">
+    <div class="etai-welcome"><strong>Olá! Sou a Etiqueta AI.</strong><br>Em breve vou ajudar você a consultar produtos, organizar etiquetas e entender os relatórios do sistema.</div>
+    <div class="etai-status"><span class="etai-dot"></span><span>A interface está pronta. A conexão com a inteligência artificial ainda precisa ser configurada no servidor para proteger a chave de acesso e os dados do sistema.</span></div>
+  </div>
+  <div class="etai-compose"><input id="etai-input" type="text" placeholder="Conexão com IA em configuração..." disabled><button type="button" disabled aria-label="Enviar">Enviar</button></div>
+</section>
+<script>
+(function(){
+  const panel=document.getElementById('etai-panel');
+  const open=document.getElementById('etai-open');
+  const close=document.getElementById('etai-close');
+  if(!panel||!open||!close)return;
+  function setOpen(value){panel.classList.toggle('open',value);open.setAttribute('aria-expanded',String(value));}
+  open.addEventListener('click',()=>setOpen(!panel.classList.contains('open')));
+  close.addEventListener('click',()=>setOpen(false));
+})();
+</script>
+
 </body>
 </html>
