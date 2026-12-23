@@ -444,6 +444,63 @@ tbody tr:hover{background:#F7F9FD}
 }
 /* ===== FIM DO AJUSTE DO MODO ESCURO ===== */
 
+/* ===== CONTRASTE DO TEMA ESCURO DO WINDOWS ===== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme:dark; }
+  :root:not([data-theme="light"]) body {
+    background:linear-gradient(180deg,#0B0E29 0%,#101638 100%) !important;
+    color:#EEF0FA !important;
+  }
+  :root:not([data-theme="light"]) .sidebar {
+    background:linear-gradient(180deg,#141946 0%,#0B0E29 100%) !important;
+    border-right:1px solid #262C66 !important;
+    color:#EEF0FA !important;
+  }
+  :root:not([data-theme="light"]) .sidebar .nav-item { color:#DDE2FA !important; }
+  :root:not([data-theme="light"]) .sidebar .nav-item.active {
+    color:#FFFFFF !important;
+    background:rgba(255,255,255,.10) !important;
+    box-shadow:inset 3px 0 0 #F03A3F !important;
+  }
+  :root:not([data-theme="light"]) .sidebar .sync,
+  :root:not([data-theme="light"]) .sidebar-foot button {
+    background:#141946 !important;color:#EEF0FA !important;border-color:#343B78 !important;
+  }
+  :root:not([data-theme="light"]) .hd h1,
+  :root:not([data-theme="light"]) .hd p,
+  :root:not([data-theme="light"]) main,
+  :root:not([data-theme="light"]) main label,
+  :root:not([data-theme="light"]) main .field { color:#EEF0FA; }
+  :root:not([data-theme="light"]) .cards .card,
+  :root:not([data-theme="light"]) .card,
+  :root:not([data-theme="light"]) .panel {
+    background:#141946 !important;
+    color:#EEF0FA !important;
+    border-color:#343B78 !important;
+    box-shadow:0 5px 20px rgba(0,0,0,.18) !important;
+  }
+  :root:not([data-theme="light"]) .card .l,
+  :root:not([data-theme="light"]) th { color:#A3A9D0 !important; }
+  :root:not([data-theme="light"]) .btn-ghost {
+    background:#1B2257 !important;color:#EEF0FA !important;border-color:#343B78 !important;
+  }
+  :root:not([data-theme="light"]) input,
+  :root:not([data-theme="light"]) select,
+  :root:not([data-theme="light"]) textarea {
+    background:#0F143B !important;color:#EEF0FA !important;border-color:#343B78 !important;
+  }
+  :root:not([data-theme="light"]) input::placeholder,
+  :root:not([data-theme="light"]) textarea::placeholder { color:#A3A9D0 !important; }
+  :root:not([data-theme="light"]) th,
+  :root:not([data-theme="light"]) td { border-color:#343B78 !important; }
+  :root:not([data-theme="light"]) tbody tr:hover { background:rgba(255,255,255,.055) !important; }
+  :root:not([data-theme="light"]) .hamburger {
+    background:#141946 !important;color:#EEF0FA !important;border-color:#343B78 !important;
+  }
+}
+/* ===== FIM DO CONTRASTE DO TEMA ESCURO DO WINDOWS ===== */
+
+
 
 </style>
 </head>
