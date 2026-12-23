@@ -281,6 +281,7 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <button class="nav-item" data-view="criar">✛ Nova etiqueta</button>
     <button class="nav-item" data-view="importar">⇪ Importar lista</button>
     <button class="nav-item" data-view="planilha">▤ Planilha</button>
+    <button class="nav-item" data-view="modelos">✎ Meus modelos</button>
     <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
     <button class="nav-item" data-view="historico">◷ Histórico</button>
     <div id="sync" class="sync local">○ Só neste aparelho</div>
@@ -343,6 +344,7 @@ const stLabel=l=>l.status==='impressa'?'Impressa':(l.pdfEm?'PDF gerado':'Aguarda
 function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
 function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
 function refreshAfterRemote(){
+  if(view==='modelos') return;
   if(view==='planilha'&&document.querySelector('#p-tbody [data-save]')) return;
   if(view==='criar'||view==='importar') return;
   const a=document.activeElement;
@@ -550,6 +552,7 @@ function renderView(){
   if(view==='criar') return renderCriar(m);
   if(view==='planilha') return renderPlanilha(m);
   if(view==='imprimir') return renderImprimir(m);
+  if(view==='modelos') return renderModelos(m);
   if(view==='historico') return renderHistorico(m);
 }
 
@@ -577,6 +580,72 @@ async function renderHistorico(m){
   const draw=()=>{ const f=linhas.filter(r=>r.join(' ').toLowerCase().includes(q.value.toLowerCase()));
     box.innerHTML=f.length?`<table><thead><tr><th>Data</th><th>Funcionário</th><th>Operação</th><th>Produto</th><th>Código</th></tr></thead><tbody>${f.map(r=>`<tr>${r.map(c=>`<td>${esc(c||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma atividade encontrada.</div>'; };
   q.oninput=draw; draw();
+}
+/* ===== Meus modelos (editor livre) ===== */
+const MK='etiquetapro.modelos.v1', MMPT=0.3528;
+const modeloNovo=()=>({nome:'Meu modelo',w:80,h:40,els:[{t:'texto',v:'{nome}',x:40,y:4,s:14,b:true,a:'center',w:74},{t:'barras',x:10,y:16,w:60,h:14},{t:'texto',v:'{codigo}',x:40,y:32,s:12,a:'center',w:74}]});
+let modelos=null, mi=0, ei=0, mEtq='';
+const carregarModelos=()=>{ try{ const d=JSON.parse(localStorage.getItem(MK)); if(d&&d.length) return d; }catch(e){} return [modeloNovo()]; };
+const salvarModelos=()=>{ try{ localStorage.setItem(MK,JSON.stringify(modelos)); }catch(e){ toast('Não foi possível salvar o modelo neste aparelho.'); } };
+const preencher=(v,l)=>String(v||'').replace(/\{(nome|codigo|fornecedor|local)\}/g,(_,k)=>String((k==='local'?locLabel(l.localizacao):l[k])||''));
+function corpo(e,txt){ if(!window.jspdf||!e.w) return e.s; const d=measurer(); d.setFont('helvetica',e.b?'bold':'normal'); d.setFontSize(e.s); const lw=d.getTextWidth(txt); return lw>e.w?e.s*e.w/lw:e.s; }
+function barras(e,codigo){ const o={}; try{ JsBarcode(o,String(codigo),{format:'CODE128'}); }catch(x){ return []; }
+  const bits=o.encodings.map(c=>c.data).join(''), u=e.w/bits.length, out=[];
+  bits.replace(/1+/g,(r,i)=>out.push([e.x+i*u,e.y,r.length*u,e.h])); return out; }
+function desenho(md,l){ return md.els.map((e,i)=>{
+  let c='';
+  if(e.t==='texto'){ const t=preencher(e.v,l), z=corpo(e,t)*MMPT; c=`<text x="${e.x}" y="${e.y+z*.8}" font-family="Helvetica,Arial" font-size="${z}" font-weight="${e.b?700:400}" text-anchor="${{left:'start',center:'middle',right:'end'}[e.a||'left']}">${esc(t)}</text>`; }
+  else if(e.t==='barras'){ c=`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/>`+barras(e,l.codigo).map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}"/>`).join(''); }
+  else c=`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent" stroke="#000" stroke-width=".5"/>`;
+  return `<g data-i="${i}" style="cursor:move;${i===ei?'outline:1px dashed #E5252A':''}">${c}</g>`; }).join(''); }
+function pdfModelo(md,lista){
+  if(!window.jspdf){ toast('A biblioteca de PDF não carregou.'); return; }
+  const cols=Math.floor((190+4)/(md.w+4)), rows=Math.floor((277+4)/(md.h+4));
+  if(!cols||!rows){ toast('A etiqueta não cabe na folha A4 (máximo 190 × 277 mm).'); return; }
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  lista.forEach((l,n)=>{ const p=n%(cols*rows); if(n&&!p) doc.addPage();
+    const X=10+(p%cols)*(md.w+4), Y=10+Math.floor(p/cols)*(md.h+4);
+    md.els.forEach(e=>{
+      if(e.t==='texto'){ const t=preencher(e.v,l), z=corpo(e,t); doc.setFont('helvetica',e.b?'bold':'normal'); doc.setFontSize(z); doc.text(t,X+e.x,Y+e.y+z*MMPT*.8,{align:e.a||'left'}); }
+      else if(e.t==='barras') barras(e,l.codigo).forEach(r=>doc.rect(X+r[0],Y+r[1],r[2],r[3],'F'));
+      else { doc.setLineWidth(.5); doc.rect(X+e.x,Y+e.y,e.w,e.h); }
+    });
+  });
+  doc.save('etiquetas-'+md.nome.replace(/[^\w-]+/g,'_')+'.pdf');
+}
+function renderModelos(m){
+  modelos=modelos||carregarModelos(); mi=Math.min(mi,modelos.length-1);
+  const md=modelos[mi], e=md.els[ei], l=labels.find(x=>x.id===mEtq)||labels[0]||{nome:'PRODUTO EXEMPLO',codigo:'11625',fornecedor:'FORNECEDOR'};
+  const num=(k,r,o)=>`<div class="field"><label>${r}</label><input type="number" step="0.5" data-${o}="${k}" value="${(o==='m'?md:e)[k]??0}"></div>`;
+  m.innerHTML=mobileBar('Meus modelos')+`<div class="hd"><div><h1>Meus modelos</h1><p>Arraste os itens para posicionar. Medidas em milímetros.</p></div><button class="btn btn-pdf" id="m-pdf">GERAR PDF das pendentes</button></div>
+  <div class="filters"><select id="m-sel">${modelos.map((x,i)=>`<option value="${i}" ${i===mi?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>
+    <button class="btn btn-ghost" id="m-new">Novo modelo</button><button class="btn btn-ghost" id="m-del">Excluir modelo</button>
+    <select id="m-etq">${labels.map(x=>`<option value="${esc(x.id)}" ${x.id===l.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><button class="btn btn-ghost" id="m-one">PDF só desta</button></div>
+  <div class="panel"><svg id="m-svg" viewBox="0 0 ${md.w} ${md.h}" style="width:100%;max-width:${md.w*6}px;background:#fff;fill:#000;box-shadow:0 0 0 1px #bbb;touch-action:none;user-select:none">${desenho(md,l)}</svg></div>
+  <div class="panel"><div class="filters"><div class="field"><label>Nome do modelo</label><input data-m="nome" value="${esc(md.nome)}"></div>${num('w','Largura','m')}${num('h','Altura','m')}</div>
+    <div class="filters">${[['texto','+ Texto'],['barras','+ Código de barras'],['caixa','+ Caixa ou linha']].map(a=>`<button class="btn btn-ghost" data-add="${a[0]}">${a[1]}</button>`).join('')}</div>
+    ${e?`<h3>Item selecionado</h3><div class="filters">${e.t==='texto'?`<div class="field"><label>Texto ({nome} {codigo} {fornecedor} {local})</label><input data-e="v" value="${esc(e.v)}"></div>${num('s','Tamanho da letra','e')}${num('w','Largura máxima','e')}
+      <select data-e="a">${[['left','Esquerda'],['center','Centro'],['right','Direita']].map(a=>`<option value="${a[0]}" ${e.a===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select><label><input type="checkbox" data-e="b" ${e.b?'checked':''}> Negrito</label>`:num('w','Largura','e')+num('h','Altura','e')}
+      ${num('x','Posição horizontal','e')}${num('y','Posição vertical','e')}<button class="btn btn-danger" id="m-rm">Remover item</button></div>`:''}</div>`;
+  wireHam();
+  const $=q=>m.querySelector(q), de=()=>{ salvarModelos(); renderModelos(m); };
+  $('#m-sel').onchange=ev=>{ mi=+ev.target.value; ei=0; renderModelos(m); };
+  $('#m-etq').onchange=ev=>{ mEtq=ev.target.value; renderModelos(m); };
+  $('#m-new').onclick=()=>{ modelos.push({...modeloNovo(),nome:'Modelo '+(modelos.length+1)}); mi=modelos.length-1; ei=0; de(); };
+  $('#m-del').onclick=()=>confirmModal('Excluir modelo','Excluir "'+md.nome+'"?',()=>{ modelos.splice(mi,1); if(!modelos.length) modelos=[modeloNovo()]; mi=0; ei=0; de(); });
+  m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const t=b.dataset.add; md.els.push(t==='texto'?{t,v:'Texto',x:5,y:5,s:12,a:'left',w:0}:{t,x:5,y:5,w:40,h:t==='barras'?12:20}); ei=md.els.length-1; de(); });
+  m.querySelectorAll('[data-m],[data-e]').forEach(f=>f.onchange=()=>{ const alvo=f.dataset.m?md:e, k=f.dataset.m||f.dataset.e;
+    alvo[k]=f.type==='checkbox'?f.checked:f.type==='number'?Math.max(0,+f.value||0):f.value; if(alvo===md){ md.w=Math.min(190,md.w||10); md.h=Math.min(277,md.h||10); } de(); });
+  if(e) $('#m-rm').onclick=()=>{ md.els.splice(ei,1); ei=0; de(); };
+  $('#m-pdf').onclick=()=>{ const p=labels.filter(x=>x.status!=='impressa'); p.length?pdfModelo(md,p):toast('Não há etiquetas pendentes.'); };
+  $('#m-one').onclick=()=>pdfModelo(md,[l]);
+  const svg=$('#m-svg');
+  svg.onpointerdown=ev=>{ const g=ev.target.closest('g[data-i]'); if(!g) return; ev.preventDefault(); ei=+g.dataset.i;
+    const it=md.els[ei], k=md.w/svg.getBoundingClientRect().width, x0=it.x, y0=it.y; let dx=0, dy=0;
+    const mover=v=>{ dx=(v.clientX-ev.clientX)*k; dy=(v.clientY-ev.clientY)*k; g.setAttribute('transform',`translate(${dx} ${dy})`); };
+    const fim=()=>{ removeEventListener('pointermove',mover); removeEventListener('pointerup',fim); it.x=Math.round((x0+dx)*2)/2; it.y=Math.round((y0+dy)*2)/2; de(); };
+    addEventListener('pointermove',mover); addEventListener('pointerup',fim);
+  };
 }
 function renderDashboard(m){
   const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
