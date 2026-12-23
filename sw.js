@@ -1,10 +1,9 @@
-const CACHE_NAME = "etiqueta-pro-shell-v1";
+const CACHE_NAME = "etiqueta-pro-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icons/icon-512.png"
+  "./icon-192.png"
 ];
 
 // Instala e guarda somente os arquivos estáticos do próprio app.

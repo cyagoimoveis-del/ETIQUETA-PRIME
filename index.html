@@ -287,6 +287,126 @@ td,th{padding-top:11px;padding-bottom:11px}
   .pgtag{display:none}
   .pg{width:210mm;height:297mm;box-shadow:none;break-after:page}
 }
+
+/* ===== ETIQUETA PRO · ACABAMENTO PREMIUM ===== */
+:root{
+  --bg:#F4F6FB;
+  --panel:#FFFFFF;
+  --ink:#172033;
+  --muted:#68738A;
+  --line:#E2E7F0;
+  --blue:#172554;
+  --h:#172554;
+  --accent:#D9232E;
+  --accent-deep:#B91C26;
+  --radius:14px;
+}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#F7F8FC 0%,#F1F4F9 100%);color:var(--ink)}
+#app{min-height:100vh;min-height:100dvh}
+.sidebar{
+  width:258px;
+  padding:22px 14px 18px 0;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F8FAFD 100%);
+  border-right:1px solid #E4E9F2;
+  box-shadow:8px 0 28px rgba(20,35,70,.035);
+}
+.brand{padding:10px 12px 20px;margin:0 0 14px}
+.brand-sub{letter-spacing:.22em;font-size:10px}
+.sidebar .nav-item{
+  margin:2px 8px 2px 0;
+  width:calc(100% - 8px);
+  min-height:46px;
+  border-radius:0 12px 12px 0;
+  padding:12px 16px 12px 22px;
+  font-weight:550;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.sidebar .nav-item.active{
+  color:#172554;
+  background:linear-gradient(90deg,rgba(31,42,140,.13),rgba(31,42,140,.045));
+  box-shadow:inset 3px 0 0 #D9232E;
+}
+.sidebar .nav-item:hover{transform:translateX(2px)}
+.sidebar .sync{margin:12px 10px 0;padding:10px;border:1px solid var(--line);background:#F8FAFD}
+.sidebar-foot{padding:0 10px}
+.sidebar-foot button{min-height:40px;background:#fff}
+main{max-width:1500px;padding:34px clamp(18px,3vw,46px) 64px}
+.hd{align-items:center;margin-bottom:24px;padding-bottom:20px}
+.hd h1{font-size:clamp(22px,2vw,28px);letter-spacing:-.035em}
+.hd p{font-size:14px;margin-top:5px}
+.cards{gap:16px;margin-bottom:24px}
+.cards .card,.card{
+  border:1px solid #E4E9F2;
+  border-top:3px solid var(--blue);
+  border-radius:15px;
+  padding:20px 22px;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 5px 18px rgba(20,35,70,.045);
+}
+.cards .card:nth-child(2){border-top-color:var(--accent)}
+.cards .card:nth-child(3){border-top-color:#16845B}
+.card .n{font-size:34px;letter-spacing:-.04em}
+.card .l{font-size:13px;color:#68738A}
+.panel{
+  border:1px solid #E4E9F2;
+  border-radius:15px;
+  padding:clamp(16px,2vw,24px);
+  background:#fff;
+  box-shadow:0 5px 20px rgba(20,35,70,.04);
+}
+.panel + .panel{margin-top:18px}
+.panel h3{font-size:16px;letter-spacing:-.015em}
+.btn{min-height:40px;border-radius:9px;font-weight:650;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.btn-accent{background:linear-gradient(135deg,#E02A35,#C91F2B);box-shadow:0 4px 10px rgba(217,35,46,.16)}
+.btn-accent:hover{background:linear-gradient(135deg,#CF202C,#A91923);box-shadow:0 6px 16px rgba(217,35,46,.2)}
+.btn-ghost{border-color:#DCE3EE;background:#fff}
+.btn-ghost:hover{background:#F7F9FC;border-color:#B9C5D8}
+input,select,textarea{border-color:#DCE3EE;border-radius:9px;min-height:40px}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(31,42,140,.13);border-color:#7787C5}
+.field{gap:7px;font-weight:550}
+table{font-size:13.5px}
+th{border-bottom:1px solid #DCE3EE;color:#68738A}
+td{border-bottom-color:#EDF0F5}
+tbody tr:hover{background:#F7F9FD}
+.badge{padding:5px 10px;font-size:11.5px}
+.empty{padding:48px 16px}
+.toast{border-radius:12px;box-shadow:0 10px 30px rgba(10,20,50,.2)}
+.modal{border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(10,20,50,.2)}
+:focus-visible{outline:3px solid rgba(31,42,140,.35);outline-offset:2px}
+@media(max-width:1100px){
+  main{padding:26px 22px 60px}
+  .sidebar{width:238px}
+}
+@media(max-width:860px){
+  .sidebar{padding:18px 12px 18px 0}
+  main{padding:0 16px 54px}
+  .hd{padding-top:12px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards .card{padding:17px}
+  .panel{border-radius:13px}
+}
+@media(max-width:560px){
+  .cards{grid-template-columns:1fr}
+  .hd{align-items:flex-start;gap:14px}
+  .hd h1{font-size:22px}
+  .hd>div:last-child{width:100%}
+  .hd>div:last-child .btn{width:100%;justify-content:center}
+  .panel{padding:14px}
+  .toolbar{align-items:stretch}
+  .toolbar>*{max-width:100%}
+  .form-grid{gap:12px}
+  .preview-wrap{padding:18px 4px}
+  .label-card{max-width:100%}
+  .hamburger{border-radius:10px;box-shadow:0 2px 8px rgba(20,35,70,.05)}
+  .fab-scan{border-radius:14px;padding:15px 20px;box-shadow:0 8px 24px rgba(180,20,30,.28)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+/* ===== FIM DO ACABAMENTO PREMIUM ===== */
+
 </style>
 </head>
 <body>
