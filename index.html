@@ -966,27 +966,90 @@ document.addEventListener('input',ev=>{ const c=ev.target; if(c.id!=='f-codigo')
   let a=document.getElementById('cod-av'); if(!a){ a=document.createElement('small'); a.id='cod-av'; a.style.color='var(--danger)'; c.after(a); }
   a.textContent=r?'Código já usado em: '+r.nome:''; });
 async function renderRelatorios(m){
-  const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  m.innerHTML=mobileBar('Relatórios')+`<div class="hd"><div><h1>Relatórios</h1><p>${labels.filter(l=>l.status!=='impressa').length} etiqueta(s) pendente(s) agora</p></div></div>
-  <div class="filters"><label>De <input type="date" id="r-de" value="${iso(new Date(Date.now()-29*864e5))}"></label><label>Até <input type="date" id="r-ate" value="${iso(new Date())}"></label><button class="btn btn-ghost" id="r-x">Exportar Excel</button></div><div class="panel" id="r-box">Carregando…</div>`;
+  const isoDia=d=>{ const x=new Date(d); return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  const dataLocal=v=>{ const d=new Date(v); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+  m.innerHTML=mobileBar('Relatórios')+`<div class="hd"><div><h1>Relatórios</h1><p>Consulte e gerencie os registros de atividades.</p></div></div>
+  <div class="filters">
+    <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="r-todos" checked> Todos os dias</label>
+    <label>De <input type="date" id="r-de" value="${isoDia(new Date(Date.now()-29*864e5))}" disabled></label>
+    <label>Até <input type="date" id="r-ate" value="${isoDia(new Date())}" disabled></label>
+    <input type="search" id="r-busca" placeholder="Buscar funcionário, produto ou código..." style="min-width:220px">
+    <button class="btn btn-ghost" id="r-x">Exportar Excel</button>
+  </div><div class="panel" id="r-box">Carregando registros…</div>`;
   wireHam();
-  const box=m.querySelector('#r-box'), de=m.querySelector('#r-de'), ate=m.querySelector('#r-ate'); let linhas=[];
-  const carregar=async()=>{
-    if(!sb){ box.textContent='Disponível só com o Supabase.'; return; }
-    if(!de.value||!ate.value) return;
-    const dados=[];
-    for(let i=0;;i+=1000){ const {data,error}=await sb.from('historico').select('*').gte('em',new Date(de.value+'T00:00').toISOString()).lte('em',new Date(ate.value+'T23:59:59.999').toISOString()).order('id').range(i,i+999);
-      if(error){ box.textContent='Erro: '+error.message; return; } dados.push(...data); if(data.length<1000) break; }
+  const box=m.querySelector('#r-box'), de=m.querySelector('#r-de'), ate=m.querySelector('#r-ate'), todos=m.querySelector('#r-todos'), busca=m.querySelector('#r-busca');
+  let registros=[], linhas=[];
+  const desenhar=()=>{
+    const termo=busca.value.trim().toLocaleLowerCase('pt-BR');
+    const visiveis=registros.filter(h=>!termo||[h.usuario,h.operacao,h.etiqueta_id,h.produto,h.codigo,String(h.id)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(termo)));
     const soma={}, dia={};
-    dados.forEach(h=>{ const k=(h.usuario||'—')+'|'+h.operacao; soma[k]=(soma[k]||0)+1; if(h.operacao==='Criada'){ const d=iso(new Date(h.em)); dia[d]=(dia[d]||0)+1; } });
+    registros.forEach(h=>{ const k=(h.usuario||'—')+'|'+(h.operacao||'—'); soma[k]=(soma[k]||0)+1; if(h.operacao==='Criada'){ const d=isoDia(h.em); dia[d]=(dia[d]||0)+1; } });
     linhas=Object.entries(soma).sort().map(([k,n])=>{ const [u,o]=k.split('|'); return {Funcionário:u,Operação:o,Quantidade:n}; });
     const max=Math.max(1,...Object.values(dia));
-    box.innerHTML=linhas.length?`<h3 style="margin-top:0">Etiquetas criadas por dia</h3>${Object.keys(dia).sort().map(d=>`<div style="display:flex;gap:8px;align-items:center;font-size:12px"><span>${d.slice(8)}/${d.slice(5,7)}</span><div style="height:12px;width:${dia[d]*70/max}%;background:var(--accent);border-radius:3px"></div>${dia[d]}</div>`).join('')}
-      <table><thead><tr><th>Funcionário</th><th>Operação</th><th>Quantidade</th></tr></thead><tbody>${linhas.map(r=>`<tr><td>${esc(r.Funcionário)}</td><td>${esc(r.Operação)}</td><td>${r.Quantidade}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma atividade no período.</div>';
+    const graf=Object.keys(dia).sort().map(d=>`<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0"><span style="min-width:48px">${d.slice(8)}/${d.slice(5,7)}/${d.slice(0,4)}</span><div style="height:12px;width:${dia[d]*70/max}%;background:var(--accent);border-radius:3px"></div>${dia[d]}</div>`).join('');
+    box.innerHTML=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px"><strong>${registros.length} registro(s) carregado(s)</strong><span style="color:var(--muted)">Exibindo ${visiveis.length}</span></div>
+      ${Object.keys(dia).length?`<h3 style="margin-top:0">Etiquetas criadas por dia</h3>${graf}`:''}
+      <h3>Resumo por funcionário e operação</h3>
+      ${linhas.length?`<div style="overflow-x:auto"><table><thead><tr><th>Funcionário</th><th>Operação</th><th>Quantidade</th></tr></thead><tbody>${linhas.map(r=>`<tr><td>${esc(r.Funcionário)}</td><td>${esc(r.Operação)}</td><td>${r.Quantidade}</td></tr>`).join('')}</tbody></table></div>`:''}
+      <h3 style="margin-top:22px">Todos os registros</h3>
+      ${visiveis.length?`<div style="overflow-x:auto"><table><thead><tr><th>Data e hora</th><th>Funcionário</th><th>Operação</th><th>Produto</th><th>Código</th><th>Etiqueta ID</th><th>Ação</th></tr></thead><tbody>${visiveis.map(h=>`<tr><td>${esc(new Date(h.em).toLocaleString('pt-BR'))}</td><td>${esc(h.usuario||'—')}</td><td>${esc(h.operacao||'—')}</td><td>${esc(h.produto||'—')}</td><td>${esc(h.codigo||'—')}</td><td>${esc(h.etiqueta_id||'—')}</td><td><button class="btn btn-ghost btn-sm r-editar" data-id="${h.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum registro encontrado.</div>'}
+      <div id="r-editor"></div>`;
+    box.querySelectorAll('.r-editar').forEach(btn=>btn.onclick=()=>editar(registros.find(h=>String(h.id)===btn.dataset.id)));
   };
+  const editar=h=>{
+    if(!h)return;
+    const ed=box.querySelector('#r-editor');
+    ed.innerHTML=`<div style="border:1px solid var(--line);border-radius:9px;padding:16px;margin-top:18px;background:var(--bg)">
+      <h3 style="margin-top:0">Editar registro #${h.id}</h3>
+      <div class="form-grid">
+        <label class="field">Data e hora<input type="datetime-local" id="re-em" value="${dataLocal(h.em)}"></label>
+        <label class="field">Funcionário<input id="re-usuario" value="${esc(h.usuario||'')}"></label>
+        <label class="field">Operação<input id="re-operacao" value="${esc(h.operacao||'')}"></label>
+        <label class="field">ID da etiqueta<input id="re-etiqueta" value="${esc(h.etiqueta_id||'')}"></label>
+        <label class="field">Produto<input id="re-produto" value="${esc(h.produto||'')}"></label>
+        <label class="field">Código<input id="re-codigo" value="${esc(h.codigo||'')}"></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-accent" id="re-salvar">Salvar alterações</button><button class="btn btn-ghost" id="re-cancelar">Cancelar</button></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:0">A alteração será gravada no banco e ficará visível para os usuários autorizados.</p>
+    </div>`;
+    ed.querySelector('#re-cancelar').onclick=()=>ed.innerHTML='';
+    ed.querySelector('#re-salvar').onclick=async()=>{
+      const valor=ed.querySelector('#re-em').value;
+      if(!valor){toast('Informe a data e a hora.');return;}
+      const payload={em:new Date(valor).toISOString(),usuario:ed.querySelector('#re-usuario').value.trim(),operacao:ed.querySelector('#re-operacao').value.trim(),etiqueta_id:ed.querySelector('#re-etiqueta').value.trim(),produto:ed.querySelector('#re-produto').value.trim(),codigo:ed.querySelector('#re-codigo').value.trim()};
+      const b=ed.querySelector('#re-salvar'); b.disabled=true; b.textContent='Salvando…';
+      const {error}=await sb.from('historico').update(payload).eq('id',h.id);
+      if(error){toast('Erro ao salvar: '+error.message);b.disabled=false;b.textContent='Salvar alterações';return;}
+      toast('Registro atualizado.'); await carregar();
+    };
+  };
+  const carregar=async()=>{
+    if(!sb){box.textContent='Disponível só com o Supabase.';return;}
+    box.textContent='Carregando registros…';
+    const dados=[];
+    for(let i=0;;i+=1000){
+      let q=sb.from('historico').select('*').order('em',{ascending:false}).order('id',{ascending:false}).range(i,i+999);
+      if(!todos.checked){
+        if(!de.value||!ate.value){box.textContent='Informe as duas datas.';return;}
+        q=q.gte('em',new Date(de.value+'T00:00').toISOString()).lte('em',new Date(ate.value+'T23:59:59.999').toISOString());
+      }
+      const {data,error}=await q;
+      if(error){box.textContent='Erro ao carregar: '+error.message;return;}
+      dados.push(...(data||[])); if(!data||data.length<1000)break;
+    }
+    registros=dados; desenhar();
+  };
+  todos.onchange=()=>{de.disabled=ate.disabled=todos.checked;carregar();};
   de.onchange=ate.onchange=carregar;
-  m.querySelector('#r-x').onclick=()=>{ if(!linhas.length||!window.XLSX){ toast('Não há dados para exportar.'); return; } const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Relatório'); XLSX.writeFile(wb,'relatorio.xlsx'); };
-  carregar();
+  busca.oninput=desenhar;
+  m.querySelector('#r-x').onclick=()=>{
+    if(!registros.length||!window.XLSX){toast('Não há dados para exportar.');return;}
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(registros.map(h=>({ID:h.id,Data:h.em,Funcionário:h.usuario,Operação:h.operacao,ID_Etiqueta:h.etiqueta_id,Produto:h.produto,Código:h.codigo}))), 'Registros');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Resumo');
+    XLSX.writeFile(wb,'relatorio-completo.xlsx');
+  };
+  await carregar();
 }
 function renderDashboard(m){
   const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
