@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Etiqueta Pro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -233,6 +233,51 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
   .fab-scan{display:block;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35)}
   #main{padding-bottom:90px !important}
 }
+.card,.btn,.nav-item{transition:transform .15s,box-shadow .15s,background .15s}
+.card,.panel{box-shadow:0 2px 10px rgba(10,20,60,.07)}
+.card[data-f]{cursor:pointer}
+.card[data-f]:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(10,20,60,.15)}
+.btn:active{transform:scale(.97)}
+tbody tr:hover{background:rgba(58,110,220,.07)}
+/* visual corporativo */
+:root{--radius:8px;--sbw:232px}
+body,h1,h2,h3,.card .n{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.sidebar{background:#111842;box-shadow:none}
+.nav-item{border-radius:6px;font-size:14px}
+.nav-item.active{background:rgba(255,255,255,.1);box-shadow:inset 3px 0 0 var(--red);font-weight:600}
+.sidebar-foot button{border:1px solid rgba(255,255,255,.18)}
+.hd{border-bottom:1px solid var(--line);padding-bottom:16px}
+.hd h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.hd h1::before{display:none}
+.cards .card{border:1px solid var(--line);padding:18px 20px}
+.card .n{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.card .l{font-weight:500}
+.panel{box-shadow:0 1px 3px rgba(16,24,64,.08)}
+.panel h3{font-size:15px;font-weight:600}
+.cards [data-f=todas]{order:-2}
+.cards [data-f=aguardando]{order:-1}
+.cards .card{border-top:3px solid var(--blue)}
+progress{accent-color:var(--ok);height:8px}
+.sidebar .wall{display:none}
+#main{min-width:0}
+.panel{overflow-x:auto}
+.btn{border-radius:6px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td,th{padding-top:11px;padding-bottom:11px}
+/* menu estilo Google */
+.sidebar{background:var(--panel);color:var(--ink);border-right:1px solid var(--line);box-shadow:none;padding-left:0;padding-right:10px}
+.sidebar .logo{--lp:var(--h);--tc:#E5252A}
+.brand{border-bottom:0;margin-bottom:8px}
+.brand-sub{color:var(--muted)}
+.sidebar .nav-item{color:var(--ink);border-radius:0 999px 999px 0;min-height:44px;padding-left:24px;box-shadow:none;font-weight:500}
+.sidebar .nav-item:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.sidebar .nav-item.active{background:color-mix(in srgb,#1A73E8 20%,transparent);color:var(--ink);font-weight:700}
+.sidebar-foot{padding-left:12px}
+.sidebar-foot button{color:var(--muted);border:1px solid var(--line);border-radius:999px}
+.sidebar .sync{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted);margin-left:12px;border-radius:999px}
+.sidebar .sync.db{color:var(--ok)}
+.sidebar .sync.err{color:var(--danger)}
+.sidebar .who{color:var(--muted)}
 @media print{
   @page{size:A4;margin:0}
   body *{visibility:hidden}
@@ -277,13 +322,14 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
 <div id="app">
   <nav class="sidebar" id="sidebar">
     <div class="brand"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
-    <button class="nav-item" data-view="dashboard">▦ Painel</button>
-    <button class="nav-item" data-view="criar">✛ Nova etiqueta</button>
-    <button class="nav-item" data-view="importar">⇪ Importar lista</button>
-    <button class="nav-item" data-view="planilha">▤ Planilha</button>
-    <button class="nav-item" data-view="modelos">✎ Meus modelos</button>
-    <button class="nav-item" data-view="imprimir">⎙ Imprimir</button>
-    <button class="nav-item" data-view="historico">◷ Histórico</button>
+    <button class="nav-item" data-view="dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Painel</button>
+    <button class="nav-item" data-view="criar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M12 5v14M5 12h14"/></svg>Nova etiqueta</button>
+    <button class="nav-item" data-view="importar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Importar lista</button>
+    <button class="nav-item" data-view="planilha"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16"/></svg>Planilha</button>
+    <button class="nav-item" data-view="modelos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Meus modelos</button>
+    <button class="nav-item" data-view="imprimir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg>Imprimir</button>
+    <button class="nav-item" data-view="relatorios"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:9px"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Relatórios</button>
+    <button class="nav-item" data-view="historico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M12 7v5l4 2M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18"/></svg>Histórico</button>
     <div id="sync" class="sync local">○ Só neste aparelho</div>
     <div id="who" class="who"></div>
     <div class="sidebar-foot">
@@ -296,7 +342,7 @@ td small{color:var(--muted);font-size:11.5px;line-height:1.35;word-break:break-a
     <div class="wall"><i class="r"></i><i class="b"></i></div>
   </nav>
   <main id="main"></main>
-  <button type="button" id="fab-scan" class="fab-scan">📷 Ler código</button>
+  <button type="button" id="fab-scan" class="fab-scan">Ler código</button>
 </div>
 <div id="modal-root"></div>
 <div class="toast" id="toast"></div>
@@ -315,7 +361,7 @@ const KEY='etiquetapro.labels.v1', BKEY='etiquetapro.lastbackup';
 let labels=[];
 try{ const raw=localStorage.getItem(KEY); labels= raw? JSON.parse(raw):[]; }catch(e){ labels=[]; }
 let view='dashboard';
-let search='';
+let search='', stFilter='';
 let fornFilter='';   // '' = todos | '__none__' = sem fornecedor
 let locFilter='';    // '' = todas | '1' | '2' | '__none__' = sem andar definido
 function fornecedores(){ return [...new Set(labels.map(l=>(l.fornecedor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
@@ -532,7 +578,7 @@ function locBadge(l){
 }
 function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-function setView(v){ view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
+function setView(v){ stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
 
 function confirmModal(title, msg, onYes){
@@ -553,6 +599,7 @@ function renderView(){
   if(view==='planilha') return renderPlanilha(m);
   if(view==='imprimir') return renderImprimir(m);
   if(view==='modelos') return renderModelos(m);
+  if(view==='relatorios') return renderRelatorios(m);
   if(view==='historico') return renderHistorico(m);
 }
 
@@ -585,8 +632,18 @@ async function renderHistorico(m){
 const MK='etiquetapro.modelos.v1', MMPT=0.3528;
 const modeloNovo=()=>({nome:'Meu modelo',w:80,h:40,els:[{t:'texto',v:'{nome}',x:40,y:4,s:14,b:true,a:'center',w:74},{t:'barras',x:10,y:16,w:60,h:14},{t:'texto',v:'{codigo}',x:40,y:32,s:12,a:'center',w:74}]});
 let modelos=null, mi=0, ei=0, mEtq='';
-const carregarModelos=()=>{ try{ const d=JSON.parse(localStorage.getItem(MK)); if(d&&d.length) return d; }catch(e){} return [modeloNovo()]; };
+const carregarModelos=()=>{ try{ const d=JSON.parse(localStorage.getItem(MK)); if(d&&d.length) return d.map(x=>x.nuvem?x:{...x,mudou:true}); }catch(e){} return [modeloNovo()]; };
 const salvarModelos=()=>{ try{ localStorage.setItem(MK,JSON.stringify(modelos)); }catch(e){ toast('Não foi possível salvar o modelo neste aparelho.'); } };
+let puxando=false, pilha=[], antes='', copias=1;
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function enviarModelo(x){ if(!sb) return; x.id=x.id||novoId(); const {nuvem,mudou,...dados}=x;
+  const {error}=await sb.from('modelos').upsert({id:x.id,dados,atualizado_em:new Date().toISOString()});
+  if(error){ toast('Modelo salvo só neste aparelho: '+error.message); return; } x.nuvem=true; try{ localStorage.setItem(MK,JSON.stringify(modelos)); }catch(e){} }
+async function puxarModelos(m){ if(!sb||puxando) return; puxando=true;
+  const {data,error}=await sb.from('modelos').select('*').order('id'); puxando=false; if(error) return;
+  const locais=modelos.filter(x=>!x.nuvem&&x.mudou), junto=[...data.map(r=>({...r.dados,id:r.id,nuvem:true})),...locais];
+  if(junto.length) modelos=junto; for(const x of locais) await enviarModelo(x);
+  if(view==='modelos') renderModelos(m,true); }
 const preencher=(v,l)=>String(v||'').replace(/\{(nome|codigo|fornecedor|local)\}/g,(_,k)=>String((k==='local'?locLabel(l.localizacao):l[k])||''));
 function corpo(e,txt){ if(!window.jspdf||!e.w) return e.s; const d=measurer(); d.setFont('helvetica',e.b?'bold':'normal'); d.setFontSize(e.s); const lw=d.getTextWidth(txt); return lw>e.w?e.s*e.w/lw:e.s; }
 function barras(e,codigo){ const o={}; try{ JsBarcode(o,String(codigo),{format:'CODE128'}); }catch(x){ return []; }
@@ -624,34 +681,40 @@ function pdfModelo(md,lista){
   });
   doc.save('etiquetas-'+md.nome.replace(/[^\w-]+/g,'_')+'.pdf');
 }
-function renderModelos(m){
+function renderModelos(m,semPuxar){
   modelos=modelos||carregarModelos(); mi=Math.min(mi,modelos.length-1);
+  if(!semPuxar) puxarModelos(m);
   const md=modelos[mi], e=md.els[ei], l=labels.find(x=>x.id===mEtq)||labels[0]||{nome:'PRODUTO EXEMPLO',codigo:'11625',fornecedor:'FORNECEDOR'};
   const num=(k,r,o)=>`<div class="field"><label>${r}</label><input type="number" step="0.5" data-${o}="${k}" value="${(o==='m'?md:e)[k]??0}"></div>`;
   m.innerHTML=mobileBar('Meus modelos')+`<div class="hd"><div><h1>Meus modelos</h1><p>Arraste os itens para posicionar. Medidas em milímetros.</p></div><button class="btn btn-pdf" id="m-pdf">GERAR PDF das pendentes</button></div>
   <div class="filters"><select id="m-sel">${modelos.map((x,i)=>`<option value="${i}" ${i===mi?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>
-    <button class="btn btn-ghost" id="m-new">Novo modelo</button><button class="btn btn-ghost" id="m-del">Excluir modelo</button>
-    <select id="m-etq">${labels.map(x=>`<option value="${esc(x.id)}" ${x.id===l.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><button class="btn btn-ghost" id="m-one">PDF só desta</button></div>
+    <button class="btn btn-ghost" id="m-new">Novo modelo</button><button class="btn btn-ghost" id="m-dup">Duplicar</button><button class="btn btn-ghost" id="m-undo">Desfazer</button><button class="btn btn-ghost" id="m-del">Excluir modelo</button>
+    <select id="m-etq">${labels.map(x=>`<option value="${esc(x.id)}" ${x.id===l.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><button class="btn btn-ghost" id="m-one">PDF só desta</button><label>Cópias <input type="number" id="m-cop" min="1" max="500" value="${copias}" style="width:80px"></label></div>
   <div class="panel"><svg id="m-svg" viewBox="0 0 ${md.w} ${md.h}" style="width:100%;max-width:${md.w*6}px;background:#fff;fill:#000;box-shadow:0 0 0 1px #bbb;touch-action:none;user-select:none">${desenho(md,l)}</svg></div>
   <div class="panel"><div class="filters"><div class="field"><label>Nome do modelo</label><input data-m="nome" value="${esc(md.nome)}"></div>${num('w','Largura','m')}${num('h','Altura','m')}</div>
     <p><label><input type="checkbox" id="m-logo" ${md.els.some(x=>x.t==='logo')?'checked':''}> Mostrar a logo da Prime</label></p>
     <div class="filters">${[['texto','+ Texto'],['barras','+ Código de barras'],['caixa','+ Caixa ou linha']].map(a=>`<button class="btn btn-ghost" data-add="${a[0]}">${a[1]}</button>`).join('')}</div>
     ${e?`<h3>Item selecionado</h3><div class="filters">${e.t==='texto'?`<div class="field"><label>Texto ({nome} {codigo} {fornecedor} {local})</label><input data-e="v" value="${esc(e.v)}"></div>${num('s','Tamanho da letra','e')}${num('w','Largura máxima','e')}
       <select data-e="a">${[['left','Esquerda'],['center','Centro'],['right','Direita']].map(a=>`<option value="${a[0]}" ${e.a===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select><label><input type="checkbox" data-e="b" ${e.b?'checked':''}> Negrito</label>`:num('w','Largura','e')+(e.t==='logo'?'':num('h','Altura','e'))}
-      ${num('x','Posição horizontal','e')}${num('y','Posição vertical','e')}<button class="btn btn-danger" id="m-rm">Remover item</button></div>`:''}</div>`;
+      ${num('x','Posição horizontal','e')}${num('y','Posição vertical','e')}<button class="btn btn-danger" id="m-rm">Remover item</button><button class="btn btn-ghost" id="m-cen">Centralizar</button></div>`:''}</div>`;
   wireHam();
-  const $=q=>m.querySelector(q), de=()=>{ salvarModelos(); renderModelos(m); };
+  const $=q=>m.querySelector(q), de=()=>{ pilha.push(antes); if(pilha.length>30) pilha.shift(); md.mudou=true; salvarModelos(); const x=modelos[mi]; if(x) enviarModelo(x); renderModelos(m,true); };
+  antes=JSON.stringify({id:md.id,md});
   $('#m-sel').onchange=ev=>{ mi=+ev.target.value; ei=0; renderModelos(m); };
   $('#m-etq').onchange=ev=>{ mEtq=ev.target.value; renderModelos(m); };
   $('#m-new').onclick=()=>{ modelos.push({...modeloNovo(),nome:'Modelo '+(modelos.length+1)}); mi=modelos.length-1; ei=0; de(); };
-  $('#m-del').onclick=()=>confirmModal('Excluir modelo','Excluir "'+md.nome+'"?',()=>{ modelos.splice(mi,1); if(!modelos.length) modelos=[modeloNovo()]; mi=0; ei=0; de(); });
+  $('#m-del').onclick=()=>confirmModal('Excluir modelo','Excluir "'+md.nome+'"?',()=>{ if(sb&&md.id) sb.from('modelos').delete().eq('id',md.id).then(r=>{ if(r.error) toast('Erro ao excluir o modelo: '+r.error.message); }); modelos.splice(mi,1); if(!modelos.length) modelos=[modeloNovo()]; mi=0; ei=0; de(); });
   m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const t=b.dataset.add; md.els.push(t==='texto'?{t,v:'Texto',x:5,y:5,s:12,a:'left',w:0}:{t,x:5,y:5,w:40,h:t==='barras'?12:20}); ei=md.els.length-1; de(); });
   m.querySelectorAll('[data-m],[data-e]').forEach(f=>f.onchange=()=>{ const alvo=f.dataset.m?md:e, k=f.dataset.m||f.dataset.e;
     alvo[k]=f.type==='checkbox'?f.checked:f.type==='number'?Math.max(0,+f.value||0):f.value; if(alvo===md){ md.w=Math.min(190,md.w||10); md.h=Math.min(277,md.h||10); } de(); });
   $('#m-logo').onchange=ev=>{ if(ev.target.checked){ md.els.push({t:'logo',x:2,y:2,w:Math.min(24,md.w-4)}); ei=md.els.length-1; } else { md.els=md.els.filter(x=>x.t!=='logo'); ei=0; } de(); };
   if(e) $('#m-rm').onclick=()=>{ md.els.splice(ei,1); ei=0; de(); };
-  $('#m-pdf').onclick=()=>{ const p=labels.filter(x=>x.status!=='impressa'); p.length?pdfModelo(md,p):toast('Não há etiquetas pendentes.'); };
-  $('#m-one').onclick=()=>pdfModelo(md,[l]);
+  $('#m-pdf').onclick=()=>{ const p=labels.filter(x=>x.status!=='impressa'); p.length?pdfModelo(md,p.flatMap(x=>Array(copias).fill(x))):toast('Não há etiquetas pendentes.'); };
+  $('#m-one').onclick=()=>pdfModelo(md,Array(copias).fill(l));
+  $('#m-cop').onchange=ev=>{ copias=Math.min(500,Math.max(1,Math.floor(+ev.target.value)||1)); ev.target.value=copias; };
+  $('#m-dup').onclick=()=>{ const c=JSON.parse(JSON.stringify(md)); delete c.id; delete c.nuvem; c.nome+=' (cópia)'; modelos.push(c); mi=modelos.length-1; de(); };
+  $('#m-undo').onclick=()=>{ const u=pilha.pop(); if(!u){ toast('Nada para desfazer.'); return; } const {id,md:v}=JSON.parse(u), i=modelos.findIndex(x=>x.id===id); if(i<0){ toast('Esse modelo não existe mais.'); return; } mi=i; modelos[i]={...v,id,nuvem:modelos[i].nuvem}; ei=0; salvarModelos(); enviarModelo(modelos[i]); renderModelos(m,true); };
+  if(e) $('#m-cen').onclick=()=>{ if(e.t==='texto'){ e.a='center'; e.x=md.w/2; } else e.x=Math.max(0,(md.w-e.w)/2); de(); };
   const svg=$('#m-svg');
   svg.onpointerdown=ev=>{ const g=ev.target.closest('g[data-i]'); if(!g) return; ev.preventDefault(); ei=+g.dataset.i;
     const it=md.els[ei], k=md.w/svg.getBoundingClientRect().width, x0=it.x, y0=it.y; let dx=0, dy=0;
@@ -659,6 +722,33 @@ function renderModelos(m){
     const fim=()=>{ removeEventListener('pointermove',mover); removeEventListener('pointerup',fim); it.x=Math.round((x0+dx)*2)/2; it.y=Math.round((y0+dy)*2)/2; de(); };
     addEventListener('pointermove',mover); addEventListener('pointerup',fim);
   };
+}
+document.addEventListener('input',ev=>{ const c=ev.target; if(c.id!=='f-codigo') return;
+  const v=c.value.trim().toUpperCase(), r=v&&labels.find(l=>String(l.codigo).toUpperCase()===v);
+  let a=document.getElementById('cod-av'); if(!a){ a=document.createElement('small'); a.id='cod-av'; a.style.color='var(--danger)'; c.after(a); }
+  a.textContent=r?'Código já usado em: '+r.nome:''; });
+async function renderRelatorios(m){
+  const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  m.innerHTML=mobileBar('Relatórios')+`<div class="hd"><div><h1>Relatórios</h1><p>${labels.filter(l=>l.status!=='impressa').length} etiqueta(s) pendente(s) agora</p></div></div>
+  <div class="filters"><label>De <input type="date" id="r-de" value="${iso(new Date(Date.now()-29*864e5))}"></label><label>Até <input type="date" id="r-ate" value="${iso(new Date())}"></label><button class="btn btn-ghost" id="r-x">Exportar Excel</button></div><div class="panel" id="r-box">Carregando…</div>`;
+  wireHam();
+  const box=m.querySelector('#r-box'), de=m.querySelector('#r-de'), ate=m.querySelector('#r-ate'); let linhas=[];
+  const carregar=async()=>{
+    if(!sb){ box.textContent='Disponível só com o Supabase.'; return; }
+    if(!de.value||!ate.value) return;
+    const dados=[];
+    for(let i=0;;i+=1000){ const {data,error}=await sb.from('historico').select('*').gte('em',new Date(de.value+'T00:00').toISOString()).lte('em',new Date(ate.value+'T23:59:59.999').toISOString()).order('id').range(i,i+999);
+      if(error){ box.textContent='Erro: '+error.message; return; } dados.push(...data); if(data.length<1000) break; }
+    const soma={}, dia={};
+    dados.forEach(h=>{ const k=(h.usuario||'—')+'|'+h.operacao; soma[k]=(soma[k]||0)+1; if(h.operacao==='Criada'){ const d=iso(new Date(h.em)); dia[d]=(dia[d]||0)+1; } });
+    linhas=Object.entries(soma).sort().map(([k,n])=>{ const [u,o]=k.split('|'); return {Funcionário:u,Operação:o,Quantidade:n}; });
+    const max=Math.max(1,...Object.values(dia));
+    box.innerHTML=linhas.length?`<h3 style="margin-top:0">Etiquetas criadas por dia</h3>${Object.keys(dia).sort().map(d=>`<div style="display:flex;gap:8px;align-items:center;font-size:12px"><span>${d.slice(8)}/${d.slice(5,7)}</span><div style="height:12px;width:${dia[d]*70/max}%;background:var(--accent);border-radius:3px"></div>${dia[d]}</div>`).join('')}
+      <table><thead><tr><th>Funcionário</th><th>Operação</th><th>Quantidade</th></tr></thead><tbody>${linhas.map(r=>`<tr><td>${esc(r.Funcionário)}</td><td>${esc(r.Operação)}</td><td>${r.Quantidade}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma atividade no período.</div>';
+  };
+  de.onchange=ate.onchange=carregar;
+  m.querySelector('#r-x').onclick=()=>{ if(!linhas.length||!window.XLSX){ toast('Não há dados para exportar.'); return; } const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Relatório'); XLSX.writeFile(wb,'relatorio.xlsx'); };
+  carregar();
 }
 function renderDashboard(m){
   const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
@@ -668,10 +758,10 @@ function renderDashboard(m){
     <div style="display:flex;gap:8px"><button class="btn btn-accent" id="d-nova">+ Nova etiqueta</button></div></div>
   ${backupBanner()}
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
-    <div class="card"><div class="n">⎙ ${labels.filter(l=>l.status!=='impressa'&&l.pdfEm).length}</div><div class="l">PDF gerado, falta confirmar</div></div>
-    <div class="card"><div class="n">${total}</div><div class="l">Etiquetas criadas</div></div>
-    <div class="card"><div class="n">${aguardando}</div><div class="l">Aguardando impressão</div></div>
-    <div class="card"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
+    <div class="card" role="button" tabindex="0" data-f="pdf"><div class="n">${labels.filter(l=>l.status!=='impressa'&&l.pdfEm).length}</div><div class="l">PDF gerado, falta confirmar</div></div>
+    <div class="card" role="button" tabindex="0" data-f="todas"><div class="n">${total}</div><div class="l">Etiquetas criadas</div></div>
+    <div class="card" role="button" tabindex="0" data-f="aguardando"><div class="n">${aguardando}</div><div class="l">Aguardando impressão</div></div>
+    <div class="card" role="button" tabindex="0" data-f="impressa"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
   </div>
   ${grafico()}
   <div class="panel"><h3 style="margin-top:0">Últimas etiquetas</h3>
@@ -682,13 +772,14 @@ function renderDashboard(m){
   <div style="display:flex;gap:10px;margin-top:16px">
     <button class="btn btn-ghost" id="d-sheet">Ver planilha</button>
     <button class="btn btn-ghost" id="d-print">Imprimir etiquetas</button>
-    <button class="btn btn-pdf" id="d-pdf">⬇ GERAR PDF das pendentes</button>
+    <button class="btn btn-pdf" id="d-pdf">GERAR PDF das pendentes</button>
   </div>`;
   wireHam();
   m.querySelector('#d-nova').onclick=()=>setView('criar');
   const bb=m.querySelector('#d-backup'); if(bb) bb.onclick=exportBackup;
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
+  m.querySelectorAll('.card[data-f]').forEach(c=>{ c.onclick=()=>{ search=''; fornFilter=''; locFilter=''; showAllPrint=true; setView('planilha'); stFilter=c.dataset.f==='todas'?'':c.dataset.f; renderPlanilha(document.getElementById('main')); }; c.onkeydown=e=>{ if(e.key==='Enter') c.click(); }; });
   m.querySelector('#d-pdf').onclick=()=>{ printInit=true; printSel=new Set(labels.filter(l=>l.status!=='impressa').map(l=>l.id)); setView('imprimir'); gerarPDF(); };
 }
 
@@ -767,23 +858,37 @@ function renderCriar(m){
   nome.focus();
 }
 
+let ordem='', sentido=1, pag=0, chavePag='';
+const POR_PAG=50, COLS={Produto:'nome',Fornecedor:'fornecedor','Localização':'localizacao','Código':'codigo',Qtd:'quantidade',Status:'status','Criada em':'criadoEm'};
+function exportarExcel(lista){
+  if(!window.XLSX){ toast('A biblioteca do Excel não carregou.'); return; }
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(lista.map(l=>({Produto:l.nome,Fornecedor:l.fornecedor||'',Andar:l.localizacao||'',Código:String(l.codigo),Qtd:l.quantidade,Status:stLabel(l),'Criada em':fmtDate(l.criadoEm)}))),'Etiquetas');
+  XLSX.writeFile(wb,'etiquetas.xlsx');
+}
 function renderPlanilha(m){
   const forns=fornecedores();
   if(fornFilter && fornFilter!=='__none__' && !forns.includes(fornFilter)) fornFilter='';
   const filtered = labels.filter(l=>{
     if(!showAllPrint && l.status==='impressa') return false;
+    if(stFilter==='impressa' && l.status!=='impressa') return false;
+    if(stFilter==='aguardando' && l.status==='impressa') return false;
+    if(stFilter==='pdf' && (l.status==='impressa'||!l.pdfEm)) return false;
     if(fornFilter==='__none__' && (l.fornecedor||'').trim()) return false;
     if(fornFilter && fornFilter!=='__none__' && (l.fornecedor||'')!==fornFilter) return false;
     if(locFilter==='__none__' && (l.localizacao==='1'||l.localizacao==='2')) return false;
     if(locFilter && locFilter!=='__none__' && l.localizacao!==locFilter) return false;
     return (l.nome+' '+l.codigo+' '+(l.fornecedor||'')+' '+locLabel(l.localizacao)+' '+(l.localizacaoDetalhe||'')).toLowerCase().includes(search.toLowerCase());
   });
+  if(ordem) filtered.sort((a,b)=>sentido*String(a[ordem]??'').localeCompare(String(b[ordem]??''),'pt-BR',{numeric:true}));
+  const chave=[search,fornFilter,locFilter,stFilter,showAllPrint].join('|'); if(chave!==chavePag){ chavePag=chave; pag=0; }
+  pag=Math.max(0,Math.min(pag,Math.ceil(filtered.length/POR_PAG)-1));
   m.innerHTML = mobileBar('Planilha') + `
   <div class="hd"><div><h1>Planilha de etiquetas</h1><p>${filtered.length===labels.length? labels.length+' etiqueta(s) no total' : filtered.length+' de '+labels.length+' etiqueta(s)'}</p></div>
     <button class="btn btn-accent" id="p-nova">+ Nova etiqueta</button></div>
   <div class="filters">
     <input class="search" id="p-search" placeholder="Pesquisar por nome, código, fornecedor ou localização..." value="${esc(search)}">
-    <button class="btn btn-ghost" id="p-scan" title="Ler código de barras com a câmera">📷 Ler código</button>
+    <button class="btn btn-ghost" id="p-scan" title="Ler código de barras com a câmera">Ler código</button>
     <select id="p-forn" title="Filtrar por fornecedor">
       <option value="">Todos os fornecedores</option>
       ${forns.map(f=>`<option value="${esc(f)}"${fornFilter===f?' selected':''}>${esc(f)} (${labels.filter(l=>l.fornecedor===f).length})</option>`).join('')}
@@ -797,11 +902,13 @@ function renderPlanilha(m){
     </select>
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
   </div>
+  ${stFilter?`<p><button class="btn btn-ghost" id="st-x">Mostrando: ${{aguardando:'aguardando impressão',impressa:'já impressas',pdf:'PDF gerado'}[stFilter]} ✕</button></p>`:''}
   <div class="filters"><select id="m-op"><option value="">Edição em massa…</option><option value="forn">Trocar fornecedor</option><option value="1">Mover para andar de baixo</option><option value="2">Mover para andar de cima</option><option value="impressa">Marcar como impressa</option><option value="aguardando">Voltar para aguardando</option></select>
     <input id="m-val" placeholder="Novo fornecedor"><button class="btn btn-ghost" id="m-go">Aplicar às selecionadas</button></div>
   <div class="panel">
-  ${filtered.length? `<table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
-    ${filtered.map(l=>rowHtml(l)).join('')}
+  ${filtered.length? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span>${filtered.length} etiqueta(s) · página ${pag+1} de ${Math.ceil(filtered.length/POR_PAG)}</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="pg-a" ${pag?'':'disabled'}>Anterior</button><button class="btn btn-ghost btn-sm" id="pg-p" ${(pag+1)*POR_PAG<filtered.length?'':'disabled'}>Próxima</button><button class="btn btn-ghost btn-sm" id="pg-x">Exportar Excel</button></span></div><table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
+    ${filtered.slice(pag*POR_PAG,(pag+1)*POR_PAG).map(l=>rowHtml(l)).join('')}
   </tbody></table>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter&&!locFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
   </div>`;
   wireHam();
@@ -812,6 +919,10 @@ function renderPlanilha(m){
   m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
   m.querySelector('#p-loc').onchange=e=>{ locFilter=e.target.value; renderPlanilha(m); };
   wireRows(m);
+  m.querySelectorAll('#main th, th').forEach(th=>{ const k=COLS[th.textContent.replace(/ [▲▼]$/,'')]; if(!k) return; th.style.cursor='pointer'; th.title='Ordenar'; if(k===ordem) th.textContent+=sentido>0?' ▲':' ▼';
+    th.onclick=()=>{ sentido=ordem===k?-sentido:1; ordem=k; renderPlanilha(m); }; });
+  if(filtered.length){ m.querySelector('#pg-a').onclick=()=>{pag--; renderPlanilha(m);}; m.querySelector('#pg-p').onclick=()=>{pag++; renderPlanilha(m);}; m.querySelector('#pg-x').onclick=()=>exportarExcel(filtered); }
+  const sx=m.querySelector('#st-x'); if(sx) sx.onclick=()=>{ stFilter=''; renderPlanilha(m); };
   m.querySelectorAll('.p-chk').forEach(c=>c.onchange=()=>c.checked?selP.add(c.dataset.id):selP.delete(c.dataset.id));
   const all=m.querySelector('#p-all'); if(all){ all.checked=filtered.every(l=>selP.has(l.id)); all.onchange=()=>{ filtered.forEach(l=>all.checked?selP.add(l.id):selP.delete(l.id)); renderPlanilha(m); }; }
   m.querySelector('#m-go').onclick=()=>{
@@ -1017,7 +1128,7 @@ async function gerarPDF(){
 function renderPreview(m){
   const g=sheetGeo(), chosen=labels.filter(l=>printSel.has(l.id));
   const box=m.querySelector('#pv-area'), info=m.querySelector('#pv-info');
-  m.querySelectorAll('.js-pdf').forEach(b=>{ b.disabled=!chosen.length||!g; b.textContent=chosen.length?`⬇ GERAR PDF · ${chosen.length} etiqueta${chosen.length>1?'s':''}`:'⬇ GERAR PDF'; });
+  m.querySelectorAll('.js-pdf').forEach(b=>{ b.disabled=!chosen.length||!g; b.textContent=chosen.length?`GERAR PDF · ${chosen.length} etiqueta${chosen.length>1?'s':''}`:'GERAR PDF'; });
   if(!window.jspdf){ box.innerHTML='<div class="empty">A biblioteca de PDF não carregou. Verifique a conexão e recarregue a página.</div>'; info.textContent=''; return; }
   if(!g){ box.innerHTML='<div class="empty">Configuração inviável: as etiquetas ficariam pequenas demais. Reduza colunas, linhas, margem ou espaçamento.</div>'; info.textContent=''; return; }
   if(!chosen.length){ box.innerHTML='<div class="empty">Selecione etiquetas na lista para ver a distribuição na folha A4.</div>'; info.textContent=''; return; }
@@ -1032,7 +1143,7 @@ function renderImprimir(m){
   const opt=(a,b,v)=>Array.from({length:b-a+1},(_,i)=>`<option value="${a+i}"${a+i===v?' selected':''}>${a+i}</option>`).join('');
   m.innerHTML = mobileBar('Imprimir') + `
   <div class="hd"><div><h1>Imprimir etiquetas</h1><p>Selecione as etiquetas e clique em GERAR PDF — o download começa na hora</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" id="i-conf">Confirmar impressão</button><button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" id="i-conf">Confirmar impressão</button><button class="btn btn-pdf js-pdf">GERAR PDF</button></div></div>
   <div class="panel">
   <div class="toolbar">
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="i-all-status" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
@@ -1053,7 +1164,7 @@ function renderImprimir(m){
     <div id="pv-info" style="color:var(--muted);font-size:13px;margin-bottom:14px"></div>
     <label style="font-size:13px">Zoom da folha <input type="range" id="pv-zoom" min="30" max="100" value="100"></label>
     <div class="pages" id="pv-area"></div>
-    <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn btn-pdf js-pdf">⬇ GERAR PDF</button></div>
+    <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn btn-pdf js-pdf">GERAR PDF</button></div>
   </div>`;
   wireHam();
   m.querySelectorAll('.js-pdf').forEach(b=>b.onclick=gerarPDF);
