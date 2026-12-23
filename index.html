@@ -592,10 +592,20 @@ function corpo(e,txt){ if(!window.jspdf||!e.w) return e.s; const d=measurer(); d
 function barras(e,codigo){ const o={}; try{ JsBarcode(o,String(codigo),{format:'CODE128'}); }catch(x){ return []; }
   const bits=o.encodings.map(c=>c.data).join(''), u=e.w/bits.length, out=[];
   bits.replace(/1+/g,(r,i)=>out.push([e.x+i*u,e.y,r.length*u,e.h])); return out; }
+function logoSvg(e){ const w=e.w, cx=e.x+w/2;
+  const t=(txt,y,f,cor)=>`<text x="${e.x}" y="${e.y+y*w}" textLength="${w}" lengthAdjust="spacingAndGlyphs" font-family="Helvetica,Arial" font-weight="700" font-size="${w*f}" fill="${cor}">${txt}</text>`;
+  return `<rect x="${e.x}" y="${e.y}" width="${w}" height="${w*.48}" fill="transparent"/><polygon points="${cx},${e.y} ${cx+w*.11},${e.y+w*.055} ${cx},${e.y+w*.11} ${cx-w*.11},${e.y+w*.055}" fill="#E5252A"/>`+t('PRIME',.35,.295,'#1A3A94')+t('TRUCK CENTER',.47,.122,'#E5252A'); }
+function logoPdf(doc,e,X,Y){ const w=e.w, x=X+e.x, y=Y+e.y, cx=x+w/2, m=y+w*.055;
+  doc.setFillColor(229,37,42); doc.triangle(cx-w*.11,m,cx,y,cx+w*.11,m,'F'); doc.triangle(cx-w*.11,m,cx,y+w*.11,cx+w*.11,m,'F');
+  doc.setFont('helvetica','bold');
+  const t=(txt,dy,r,g,b)=>{ doc.setFontSize(10); doc.setFontSize(10*w/doc.getTextWidth(txt)); doc.setTextColor(r,g,b); doc.text(txt,x,y+dy*w); };
+  t('PRIME',.35,26,58,148); t('TRUCK CENTER',.47,229,37,42);
+  doc.setTextColor(0,0,0); doc.setFillColor(0,0,0); }
 function desenho(md,l){ return md.els.map((e,i)=>{
   let c='';
   if(e.t==='texto'){ const t=preencher(e.v,l), z=corpo(e,t)*MMPT; c=`<text x="${e.x}" y="${e.y+z*.8}" font-family="Helvetica,Arial" font-size="${z}" font-weight="${e.b?700:400}" text-anchor="${{left:'start',center:'middle',right:'end'}[e.a||'left']}">${esc(t)}</text>`; }
   else if(e.t==='barras'){ c=`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/>`+barras(e,l.codigo).map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}"/>`).join(''); }
+  else if(e.t==='logo') c=logoSvg(e);
   else c=`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent" stroke="#000" stroke-width=".5"/>`;
   return `<g data-i="${i}" style="cursor:move;${i===ei?'outline:1px dashed #E5252A':''}">${c}</g>`; }).join(''); }
 function pdfModelo(md,lista){
@@ -608,6 +618,7 @@ function pdfModelo(md,lista){
     md.els.forEach(e=>{
       if(e.t==='texto'){ const t=preencher(e.v,l), z=corpo(e,t); doc.setFont('helvetica',e.b?'bold':'normal'); doc.setFontSize(z); doc.text(t,X+e.x,Y+e.y+z*MMPT*.8,{align:e.a||'left'}); }
       else if(e.t==='barras') barras(e,l.codigo).forEach(r=>doc.rect(X+r[0],Y+r[1],r[2],r[3],'F'));
+      else if(e.t==='logo') logoPdf(doc,e,X,Y);
       else { doc.setLineWidth(.5); doc.rect(X+e.x,Y+e.y,e.w,e.h); }
     });
   });
@@ -623,9 +634,10 @@ function renderModelos(m){
     <select id="m-etq">${labels.map(x=>`<option value="${esc(x.id)}" ${x.id===l.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><button class="btn btn-ghost" id="m-one">PDF só desta</button></div>
   <div class="panel"><svg id="m-svg" viewBox="0 0 ${md.w} ${md.h}" style="width:100%;max-width:${md.w*6}px;background:#fff;fill:#000;box-shadow:0 0 0 1px #bbb;touch-action:none;user-select:none">${desenho(md,l)}</svg></div>
   <div class="panel"><div class="filters"><div class="field"><label>Nome do modelo</label><input data-m="nome" value="${esc(md.nome)}"></div>${num('w','Largura','m')}${num('h','Altura','m')}</div>
+    <p><label><input type="checkbox" id="m-logo" ${md.els.some(x=>x.t==='logo')?'checked':''}> Mostrar a logo da Prime</label></p>
     <div class="filters">${[['texto','+ Texto'],['barras','+ Código de barras'],['caixa','+ Caixa ou linha']].map(a=>`<button class="btn btn-ghost" data-add="${a[0]}">${a[1]}</button>`).join('')}</div>
     ${e?`<h3>Item selecionado</h3><div class="filters">${e.t==='texto'?`<div class="field"><label>Texto ({nome} {codigo} {fornecedor} {local})</label><input data-e="v" value="${esc(e.v)}"></div>${num('s','Tamanho da letra','e')}${num('w','Largura máxima','e')}
-      <select data-e="a">${[['left','Esquerda'],['center','Centro'],['right','Direita']].map(a=>`<option value="${a[0]}" ${e.a===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select><label><input type="checkbox" data-e="b" ${e.b?'checked':''}> Negrito</label>`:num('w','Largura','e')+num('h','Altura','e')}
+      <select data-e="a">${[['left','Esquerda'],['center','Centro'],['right','Direita']].map(a=>`<option value="${a[0]}" ${e.a===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select><label><input type="checkbox" data-e="b" ${e.b?'checked':''}> Negrito</label>`:num('w','Largura','e')+(e.t==='logo'?'':num('h','Altura','e'))}
       ${num('x','Posição horizontal','e')}${num('y','Posição vertical','e')}<button class="btn btn-danger" id="m-rm">Remover item</button></div>`:''}</div>`;
   wireHam();
   const $=q=>m.querySelector(q), de=()=>{ salvarModelos(); renderModelos(m); };
@@ -636,6 +648,7 @@ function renderModelos(m){
   m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const t=b.dataset.add; md.els.push(t==='texto'?{t,v:'Texto',x:5,y:5,s:12,a:'left',w:0}:{t,x:5,y:5,w:40,h:t==='barras'?12:20}); ei=md.els.length-1; de(); });
   m.querySelectorAll('[data-m],[data-e]').forEach(f=>f.onchange=()=>{ const alvo=f.dataset.m?md:e, k=f.dataset.m||f.dataset.e;
     alvo[k]=f.type==='checkbox'?f.checked:f.type==='number'?Math.max(0,+f.value||0):f.value; if(alvo===md){ md.w=Math.min(190,md.w||10); md.h=Math.min(277,md.h||10); } de(); });
+  $('#m-logo').onchange=ev=>{ if(ev.target.checked){ md.els.push({t:'logo',x:2,y:2,w:Math.min(24,md.w-4)}); ei=md.els.length-1; } else { md.els=md.els.filter(x=>x.t!=='logo'); ei=0; } de(); };
   if(e) $('#m-rm').onclick=()=>{ md.els.splice(ei,1); ei=0; de(); };
   $('#m-pdf').onclick=()=>{ const p=labels.filter(x=>x.status!=='impressa'); p.length?pdfModelo(md,p):toast('Não há etiquetas pendentes.'); };
   $('#m-one').onclick=()=>pdfModelo(md,[l]);
