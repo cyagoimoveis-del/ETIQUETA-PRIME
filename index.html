@@ -57,7 +57,11 @@ input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px so
   background-color:var(--blue);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 7px,rgba(0,0,0,.12) 7px 14px);
   padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);
   height:100vh;height:100dvh;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;
 }
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:999px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
 .brand{display:flex;flex-direction:column;align-items:center;gap:12px;margin:6px 4px 20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.2)}
 .brand-sub{font-size:11px;font-weight:700;letter-spacing:.3em;color:rgba(255,255,255,.7);padding-left:.3em}
 .logo{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-family:"Fira Sans",system-ui,sans-serif;font-size:36px}
