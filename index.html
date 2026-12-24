@@ -1589,41 +1589,62 @@ async function renderRelatorios(m){
   await carregar();
 }
 function renderDashboard(m){
-  const total=labels.length, aguardando=labels.filter(l=>l.status==='aguardando').length, impressas=labels.filter(l=>l.status==='impressa').length;
-  const recentes=[...labels].sort((a,b)=>b.criadoEm.localeCompare(a.criadoEm)).slice(0,5);
-  m.innerHTML = mobileBar('Painel') + `
-  <div class="ind-hero"><div class="ind-hero-copy"><span class="ind-kicker"><i></i> PRIME TRUCK CENTER / CONTROLE DE ETIQUETAGEM</span><h1>Central de operações</h1><p>Gestão de etiquetas, produção e impressão em um só lugar.</p><div class="ind-hero-actions"><button class="btn btn-accent" id="d-nova">＋ NOVA ETIQUETA</button><span class="ind-live"><i></i> SISTEMA OPERACIONAL</span></div></div><div class="ind-hero-mark"><span>PTC</span><b>01</b><small>LABEL CONTROL</small></div><div class="ind-hero-lines"></div></div>
-  <div class="ind-section-head"><div><span>MONITORAMENTO</span><h2>Resumo da operação</h2></div><small>VISÃO GERAL · TEMPO REAL LOCAL</small></div>
+  const total=labels.length;
+  const aguardando=labels.filter(l=>l.status==='aguardando').length;
+  const impressas=labels.filter(l=>l.status==='impressa').length;
+  const pdfPend=labels.filter(l=>l.status!=='impressa'&&l.pdfEm).length;
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const criadasHoje=labels.filter(l=>{const d=new Date(l.criadoEm);return !isNaN(d)&&d>=hoje;}).length;
+  const fornecedoresAtivos=new Set(labels.map(l=>(l.fornecedor||'').trim()).filter(Boolean)).size;
+  const pct=total?Math.round(impressas*100/total):0;
+  const recentes=[...labels].sort((a,b)=>new Date(b.criadoEm)-new Date(a.criadoEm)).slice(0,7);
+  const pendentes=labels.filter(l=>l.status!=='impressa').slice(0,5);
+  m.innerHTML=mobileBar('Painel')+`
+  <section class="dash-welcome">
+    <div class="dash-welcome-main"><span class="dash-eyebrow"><i></i> PRIME TRUCK CENTER · OPERAÇÃO</span>
+      <h1>Painel de controle</h1><p>Acompanhe a etiquetagem, organize os produtos e prepare suas impressões.</p>
+      <div class="dash-actions"><button class="btn btn-accent" id="d-nova">＋ Cadastrar etiqueta</button><button class="btn btn-light" id="d-sheet">Abrir planilha</button></div>
+    </div><div class="dash-mark"><span>PTC</span><b>ETIQUETA<br>PRO</b><small>CONTROLE DE ESTOQUE</small></div>
+  </section>
   ${backupBanner()}
-  <div class="cards ind-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
-    <div class="card" role="button" tabindex="0" data-f="pdf"><div class="n">${labels.filter(l=>l.status!=='impressa'&&l.pdfEm).length}</div><div class="l">PDF gerado, falta confirmar</div></div>
-    <div class="card" role="button" tabindex="0" data-f="todas"><div class="n">${total}</div><div class="l">Etiquetas criadas</div></div>
-    <div class="card" role="button" tabindex="0" data-f="aguardando"><div class="n">${aguardando}</div><div class="l">Aguardando impressão</div></div>
-    <div class="card" role="button" tabindex="0" data-f="impressa"><div class="n">${impressas}</div><div class="l">Já impressas</div></div>
-  </div>
-  ${grafico()}
-  <div class="panel ind-recent-panel"><div class="ind-panel-heading"><div><span>ATIVIDADE RECENTE</span><h3 style="margin-top:4px">Últimas etiquetas</h3></div><b>LOG / 05</b></div>
-  ${recentes.length? `<table><thead><tr><th>Produto</th><th>Código</th><th>Status</th><th>Criada em</th></tr></thead><tbody>
-    ${recentes.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.codigo)}</td><td><span class="badge ${l.status}">${stLabel(l)}</span>${l.status==='impressa'&&l.impressaEm?'<br><small>'+fmtDate(l.impressaEm)+'<br>'+esc(l.impressaPor)+'</small>':''}</td><td>${fmtDate(l.criadoEm)}${l.criadoPor?'<br><small>'+esc(l.criadoPor)+'</small>':''}</td></tr>`).join('')}
-  </tbody></table>` : `<div class="empty">Nenhuma etiqueta ainda. Crie a primeira em “Nova etiqueta”.</div>`}
-  </div>
-  <div style="display:flex;gap:10px;margin-top:16px">
-    <button class="btn btn-ghost" id="d-sheet">Ver planilha</button>
-    <button class="btn btn-ghost" id="d-print">Imprimir etiquetas</button>
-    <button class="btn btn-pdf" id="d-pdf">GERAR PDF das pendentes</button>
-  </div>`;
-
-  m.insertAdjacentHTML('beforeend','<section class="premium-quick"><div class="premium-box-head"><div><span class="premium-eyebrow">ACESSO RÁPIDO</span><h2>O que você deseja fazer?</h2><p>Seus recursos principais em um só lugar.</p></div><span class="premium-shortcut">Ctrl + K · atalhos</span></div><div class="premium-quick-grid"><button data-go="criar"><i>＋</i><span><b>Nova etiqueta</b><small>Cadastrar produto</small></span><em>↗</em></button><button data-go="importar"><i>⇧</i><span><b>Importar lista</b><small>Excel ou CSV</small></span><em>↗</em></button><button data-go="planilha"><i>▦</i><span><b>Planilha</b><small>Consultar produtos</small></span><em>↗</em></button><button data-go="modelos"><i>✎</i><span><b>Meus modelos</b><small>Personalizar etiquetas</small></span><em>↗</em></button><button data-go="imprimir"><i>▤</i><span><b>Imprimir</b><small>Preparar folha A4</small></span><em>↗</em></button><button data-go="relatorios"><i>▥</i><span><b>Relatórios</b><small>Acompanhar atividade</small></span><em>↗</em></button></div></section>');
-  m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
+  <div class="dash-section-title"><div><span>VISÃO GERAL</span><h2>Indicadores da operação</h2></div><small>ATUALIZADO COM OS DADOS CARREGADOS</small></div>
+  <section class="dash-kpis">
+    <button class="dash-kpi kpi-total" data-f="todas"><span class="kpi-icon">▤</span><span class="kpi-label">Total de etiquetas</span><strong>${total}</strong><small>Todos os registros</small></button>
+    <button class="dash-kpi kpi-pending" data-f="aguardando"><span class="kpi-icon">◷</span><span class="kpi-label">Aguardando impressão</span><strong>${aguardando}</strong><small>Precisam ser impressas</small></button>
+    <button class="dash-kpi kpi-done" data-f="impressa"><span class="kpi-icon">✓</span><span class="kpi-label">Impressas</span><strong>${impressas}</strong><small>${pct}% do total</small></button>
+    <button class="dash-kpi kpi-pdf" data-f="pdf"><span class="kpi-icon">▧</span><span class="kpi-label">PDF gerado</span><strong>${pdfPend}</strong><small>Aguardando confirmação</small></button>
+  </section>
+  <section class="dash-insights">
+    <div class="panel dash-progress"><div class="dash-panel-head"><div><span>PROGRESSO</span><h3>Conclusão das impressões</h3></div><b>${pct}%</b></div>
+      <div class="dash-progress-track"><i style="width:${pct}%"></i></div><div class="dash-progress-legend"><span><i class="legend-done"></i>${impressas} concluídas</span><span><i class="legend-pending"></i>${aguardando} pendentes</span></div>
+      <div class="dash-mini-stats"><div><strong>${criadasHoje}</strong><small>Criadas hoje</small></div><div><strong>${fornecedoresAtivos}</strong><small>Fornecedores</small></div><div><strong>${labels.reduce((n,l)=>n+(Number(l.quantidade)||0),0)}</strong><small>Unidades cadastradas</small></div></div>
+    </div>
+    <div class="panel dash-activity"><div class="dash-panel-head"><div><span>PRODUÇÃO</span><h3>Últimos 7 dias</h3></div><small>ETIQUETAS CRIADAS</small></div>${grafico()}</div>
+  </section>
+  <section class="panel dash-table-panel"><div class="dash-panel-head"><div><span>ACOMPANHAMENTO</span><h3>Etiquetas que aguardam impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Ver fila completa →</button></div>
+    ${pendentes.length?`<div class="dash-table-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Fornecedor</th><th>Localização</th><th>Situação</th></tr></thead><tbody>${pendentes.map(l=>`<tr><td><strong>${esc(l.nome)}</strong></td><td><code>${esc(l.codigo)}</code></td><td>${esc(l.fornecedor||'—')}</td><td>${esc(locLabel(l.localizacao)||'—')}</td><td><span class="badge aguardando">Aguardando</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="dash-empty">Tudo em dia! Não há etiquetas aguardando impressão.</div>'}
+  </section>
+  <section class="dash-bottom-grid">
+    <div class="panel"><div class="dash-panel-head"><div><span>HISTÓRICO RECENTE</span><h3>Últimas etiquetas criadas</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Histórico →</button></div>
+      ${recentes.length?`<div class="dash-recent-list">${recentes.map(l=>`<div class="dash-recent-item"><i>${l.status==='impressa'?'✓':'＋'}</i><div><strong>${esc(l.nome)}</strong><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="badge ${l.status}">${stLabel(l)}</span></div>`).join('')}</div>`:'<div class="dash-empty">Nenhuma etiqueta cadastrada ainda.</div>'}
+    </div>
+    <div class="panel dash-shortcuts"><div class="dash-panel-head"><div><span>ATALHOS</span><h3>Acesso rápido</h3></div><small>CTRL + K</small></div>
+      <button data-go="criar"><i>＋</i><span><b>Nova etiqueta</b><small>Cadastrar um produto</small></span><em>↗</em></button>
+      <button data-go="importar"><i>⇧</i><span><b>Importar planilha</b><small>Excel ou CSV</small></span><em>↗</em></button>
+      <button data-go="planilha"><i>▦</i><span><b>Consultar produtos</b><small>Pesquisar e editar registros</small></span><em>↗</em></button>
+      <button data-go="imprimir"><i>▧</i><span><b>Central de impressão</b><small>Montar folha A4 e PDF</small></span><em>↗</em></button>
+      <button data-go="relatorios"><i>▥</i><span><b>Relatórios</b><small>Ver atividade e indicadores</small></span><em>↗</em></button>
+    </div>
+  </section>`;
   wireHam();
+  const bb=m.querySelector('#d-backup');if(bb)bb.onclick=exportBackup;
   m.querySelector('#d-nova').onclick=()=>setView('criar');
-  const bb=m.querySelector('#d-backup'); if(bb) bb.onclick=exportBackup;
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
-  m.querySelectorAll('.card[data-f]').forEach(c=>{ c.onclick=()=>{ search=''; fornFilter=''; locFilter=''; showAllPrint=true; setView('planilha'); stFilter=c.dataset.f==='todas'?'':c.dataset.f; renderPlanilha(document.getElementById('main')); }; c.onkeydown=e=>{ if(e.key==='Enter') c.click(); }; });
-  m.querySelector('#d-pdf').onclick=()=>{ printInit=true; printSel=new Set(labels.filter(l=>l.status!=='impressa').map(l=>l.id)); setView('imprimir'); gerarPDF(); };
+  m.querySelector('#d-history').onclick=()=>setView('historico');
+  m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
+  m.querySelectorAll('.dash-kpi').forEach(c=>c.onclick=()=>{search='';fornFilter='';locFilter='';showAllPrint=true;stFilter=c.dataset.f==='todas'?'':c.dataset.f;setView('planilha');});
 }
-
 function renderCriar(m){
   m.innerHTML = mobileBar('Nova etiqueta') + `
   <div class="hd"><div><h1>Nova etiqueta</h1><p>Preencha os dados — a prévia atualiza em tempo real</p></div></div>
@@ -1741,6 +1762,12 @@ function renderPlanilha(m){
       <option value="2"${locFilter==='2'?' selected':''}>2 · Andar de cima (${labels.filter(l=>l.localizacao==='2').length})</option>
       <option value="__none__"${locFilter==='__none__'?' selected':''}>Sem andar definido (${labels.filter(l=>!(l.localizacao==='1'||l.localizacao==='2')).length})</option>
     </select>
+    <select id="p-status" title="Filtrar por situação">
+      <option value="">Todos os status</option>
+      <option value="aguardando" ${stFilter==='aguardando'?'selected':''}>Aguardando impressão</option>
+      <option value="impressa" ${stFilter==='impressa'?'selected':''}>Já impressas</option>
+      <option value="pdf" ${stFilter==='pdf'?'selected':''}>PDF gerado, falta confirmar</option>
+    </select>
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
   </div>
   ${stFilter?`<p><button class="btn btn-ghost" id="st-x">Mostrando: ${{aguardando:'aguardando impressão',impressa:'já impressas',pdf:'PDF gerado'}[stFilter]} ✕</button></p>`:''}
@@ -1763,6 +1790,7 @@ function renderPlanilha(m){
   m.querySelector('#p-showall').onchange=e=>{ setShowAll(e.target.checked); renderPlanilha(m); };
   m.querySelector('#p-forn').onchange=e=>{ fornFilter=e.target.value; renderPlanilha(m); };
   m.querySelector('#p-loc').onchange=e=>{ locFilter=e.target.value; renderPlanilha(m); };
+  m.querySelector('#p-status').onchange=e=>{ stFilter=e.target.value; renderPlanilha(m); };
   wireRows(m);
   m.querySelectorAll('#main th, th').forEach(th=>{ const k=COLS[th.textContent.replace(/ [▲▼]$/,'')]; if(!k) return; th.style.cursor='pointer'; th.title='Ordenar'; if(k===ordem) th.textContent+=sentido>0?' ▲':' ▼';
     th.onclick=()=>{ sentido=ordem===k?-sentido:1; ordem=k; renderPlanilha(m); }; });
@@ -2189,6 +2217,201 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 .ep-command-results{padding:9px;max-height:48vh;overflow:auto}.ep-command-label{padding:9px 10px 6px;color:#7892B5;font-size:9px;font-weight:800;letter-spacing:.15em}.ep-command-results button{width:100%;display:flex;align-items:center;gap:11px;padding:10px;border:0;border-radius:9px;background:transparent;color:#EAF2FF;text-align:left;cursor:pointer}.ep-command-results button:hover{background:rgba(66,133,230,.16)}.ep-command-results button>i{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:rgba(66,133,230,.15);color:#79ADFF;font-style:normal}.ep-command-results button>span{display:grid;gap:3px;flex:1;font-size:12px}.ep-command-results button small{color:#8EA2BF;font-size:10px}.ep-command-results button em{color:#8197B5;font-style:normal}.ep-command-empty{padding:25px;text-align:center;color:#91A2BC;font-size:12px}.ep-command-foot{display:flex;justify-content:space-between;gap:8px;padding:10px 15px;border-top:1px solid #263A56;color:#7892B5;font-size:9px;letter-spacing:.08em}.ep-command-foot span{letter-spacing:0}
 @keyframes ep-cmd-fade{from{opacity:0}to{opacity:1}}@keyframes ep-cmd-pop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.ep-command-overlay,.ep-command{animation:none}}
+</style>
+
+<style id="etiqueta-pro-upgrade">
+/* REESTRUTURAÇÃO VISUAL GERAL */
+:root{--ep-blue:#28618F;--ep-blue2:#397EAE;--ep-ink:#EAF1F8;--ep-muted:#9FB0C3;--ep-line:#2A3B50;--ep-panel:#142235}
+body{background:#0B1421;color:#EAF1F8}
+main{max-width:1500px;padding:30px clamp(16px,3vw,42px) 70px}
+.sidebar{background:#0C1928;border-right:1px solid #26394E;box-shadow:inset -3px 0 0 #28618F}
+.sidebar .brand{border-bottom-color:#26394E}
+.nav-item.active{background:rgba(57,126,174,.19);box-shadow:inset 3px 0 0 #5BA4D6;color:#fff}
+.hd{align-items:center;margin-bottom:20px}
+.hd h1{font-size:clamp(22px,2vw,29px);letter-spacing:-.04em}
+.hd p{color:#9FB0C3}
+.panel,.card{background:#132235;border:1px solid #26394E;box-shadow:0 8px 24px rgba(0,0,0,.13);border-radius:13px}
+.panel{padding:20px}
+.btn{border-radius:8px;font-weight:700;transition:transform .16s,filter .16s,box-shadow .16s}
+.btn-accent,.btn-pdf,.fab-scan{background:linear-gradient(135deg,#397EAE,#22577F)!important;color:white!important;border:1px solid #5B9BC9!important;box-shadow:0 5px 14px rgba(35,91,132,.25)}
+.btn-accent:hover,.btn-pdf:hover,.fab-scan:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-ghost{background:#1A2B40;color:#DCE8F4;border:1px solid #344A63}
+.btn-ghost:hover{border-color:#5B9BC9;background:#203750}
+input,select,textarea{background:#0E1B2B;color:#EAF1F8;border-color:#344A63}
+input::placeholder,textarea::placeholder{color:#73869D}
+.field{color:#B8C7D8;font-weight:600}
+.field label{font-size:12px;letter-spacing:.025em}
+.form-grid{gap:18px}
+.form-grid .field{background:#15273B;border:1px solid #293E55;border-radius:10px;padding:12px}
+.form-grid .field input,.form-grid .field select{margin-top:3px}
+.preview-wrap{background:#0E1B2B;border:1px dashed #344A63;border-radius:12px;margin-top:18px}
+.label-card{box-shadow:0 14px 35px rgba(0,0,0,.28)}
+.filters{gap:10px;padding:12px;background:#122237;border:1px solid #26394E;border-radius:12px}
+.filters .search{flex:1 1 260px;max-width:none}
+.filters select{min-width:170px}
+.panel table{min-width:680px}
+.panel th{color:#9FB7CE;border-bottom-color:#38516B}
+.panel td{color:#DCE7F2;border-bottom-color:#26394E}
+.panel tbody tr:hover{background:rgba(72,139,190,.09)}
+.badge.aguardando{background:rgba(222,164,67,.15);color:#F1C779}
+.badge.impressa{background:rgba(64,177,125,.15);color:#7FE0B1}
+.badge.loc1,.badge.loc2{background:rgba(67,139,194,.16);color:#9CCDF0}
+.empty{color:#8FA3B9}
+.toast{background:#1B3550;border-bottom-color:#5B9BC9}
+.alert-backup{background:#172B40;border-color:#3B6382;border-left-color:#5B9BC9}
+.modal{background:#15273B;border:1px solid #344A63;color:#EAF1F8}
+.modal p{color:#AFC0D2}
+.dash-welcome{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:28px;padding:clamp(22px,4vw,42px);margin-bottom:24px;border:1px solid #31516F;border-radius:18px;background:radial-gradient(circle at 82% 15%,rgba(74,145,198,.22),transparent 34%),linear-gradient(115deg,#142A40,#102033 70%,#18334C);box-shadow:0 16px 38px rgba(0,0,0,.2)}
+.dash-welcome:after{content:"";position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(90deg,#397EAE,transparent 75%)}
+.dash-welcome-main{position:relative;z-index:1;max-width:700px}
+.dash-eyebrow,.dash-section-title>div>span,.dash-panel-head>div>span{font-size:10px;letter-spacing:.16em;font-weight:800;color:#79B5E0}
+.dash-eyebrow{display:flex;align-items:center;gap:9px}
+.dash-eyebrow i{width:8px;height:8px;border-radius:50%;background:#5CCB9A;box-shadow:0 0 0 5px rgba(92,203,154,.12)}
+.dash-welcome h1{font-size:clamp(27px,4vw,43px);letter-spacing:-.05em;margin:15px 0 7px;color:#F3F7FC}
+.dash-welcome p{color:#AFC1D4;margin:0;font-size:14px;max-width:570px;line-height:1.6}
+.dash-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+.btn-light{background:#EAF3FA;color:#15324B;border:1px solid #fff}
+.dash-mark{position:relative;z-index:1;flex:none;width:164px;height:164px;border:1px solid rgba(137,190,228,.35);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(70,140,190,.22),rgba(10,25,40,.15));box-shadow:inset 0 0 0 10px rgba(112,171,211,.04),0 0 45px rgba(50,112,158,.12)}
+.dash-mark span{font-size:36px;font-weight:900;letter-spacing:.08em;color:#D9ECFA}
+.dash-mark b{font-size:10px;letter-spacing:.2em;text-align:center;color:#83B6DB}
+.dash-mark small{font-size:8px;letter-spacing:.13em;color:#809BB4;margin-top:8px}
+.dash-section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:28px 0 14px}
+.dash-section-title h2{font-size:19px;margin:5px 0 0;color:#EDF4FA}
+.dash-section-title>small{font-size:9px;color:#7289A1;letter-spacing:.1em}
+.dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}
+.dash-kpi{position:relative;min-width:0;text-align:left;display:grid;grid-template-columns:36px 1fr;column-gap:10px;align-items:center;padding:17px;background:#14263A;border:1px solid #2A4058;border-radius:13px;color:#EAF1F8;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+.dash-kpi:hover{transform:translateY(-3px);border-color:#5B9BC9;background:#192E45}
+.kpi-icon{grid-row:span 3;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(90,160,210,.14);color:#83BDE7;font-size:18px}
+.kpi-label{font-size:11px;color:#A9BACB;font-weight:650}
+.dash-kpi strong{font-size:30px;line-height:1.25;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.dash-kpi small{font-size:10px;color:#7189A1}
+.kpi-pending .kpi-icon{background:rgba(220,168,79,.14);color:#E9C17A}
+.kpi-done .kpi-icon{background:rgba(71,184,132,.14);color:#79D9AA}
+.kpi-pdf .kpi-icon{background:rgba(143,132,224,.14);color:#B7AFFF}
+.dash-insights{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.dash-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.dash-panel-head h3{font-size:15px;margin:5px 0 0;color:#EDF4FA}
+.dash-panel-head>b,.dash-panel-head>div>b{font-size:24px;color:#9BCBF0}
+.dash-panel-head>small{font-size:9px;color:#7289A1}
+.dash-progress-track{height:12px;border-radius:30px;background:#263A50;overflow:hidden;margin:24px 0 10px}
+.dash-progress-track i{display:block;height:100%;border-radius:30px;background:linear-gradient(90deg,#3D8FC3,#70C9A4);transition:width .3s}
+.dash-progress-legend{display:flex;gap:18px;flex-wrap:wrap;color:#A5B8CA;font-size:11px}
+.dash-progress-legend span{display:flex;align-items:center;gap:6px}
+.dash-progress-legend i{width:8px;height:8px;border-radius:50%}
+.legend-done{background:#70C9A4}.legend-pending{background:#D6A85D}
+.dash-mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:23px;padding-top:16px;border-top:1px solid #2A4058}
+.dash-mini-stats div{display:grid;gap:3px}
+.dash-mini-stats strong{font-size:20px}.dash-mini-stats small{font-size:10px;color:#8298AE}
+.dash-activity .panel{padding:0;border:0;box-shadow:none;background:transparent}
+.dash-activity>.panel{padding:0}
+.dash-activity .panel h3{display:none}
+.dash-activity .panel>div{min-height:110px}
+.dash-table-panel{margin-bottom:14px}
+.dash-table-wrap{overflow-x:auto}
+.dash-table-wrap table{min-width:600px}
+.dash-table-wrap td strong{color:#F0F5FA}
+.dash-table-wrap code{color:#9DC9EA;background:#0C1A2A;padding:3px 6px;border-radius:5px}
+.dash-empty{padding:22px;text-align:center;color:#8EA4BA;background:#0F1D2D;border:1px dashed #30465D;border-radius:9px;font-size:12px}
+.dash-bottom-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:14px}
+.dash-recent-list{display:grid}
+.dash-recent-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #26394E;min-width:0}
+.dash-recent-item:last-child{border-bottom:0}
+.dash-recent-item>i{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:8px;background:#1D3851;color:#91C4E8;font-style:normal}
+.dash-recent-item>div{display:grid;gap:3px;flex:1;min-width:0}
+.dash-recent-item strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-recent-item small{font-size:10px;color:#8197AD}
+.dash-recent-item .badge{white-space:nowrap}
+.dash-shortcuts{display:grid;align-content:start;gap:5px}
+.dash-shortcuts .dash-panel-head{margin-bottom:8px}
+.dash-shortcuts>button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:10px;border:1px solid transparent;border-radius:9px;background:#172B40;color:#EAF1F8;cursor:pointer}
+.dash-shortcuts>button:hover{background:#1C3852;border-color:#345B7B}
+.dash-shortcuts>button>i{width:31px;height:31px;display:grid;place-items:center;border-radius:8px;background:#244766;color:#9ACCF0;font-style:normal}
+.dash-shortcuts>button>span{display:grid;gap:3px;flex:1}
+.dash-shortcuts>button b{font-size:11px}.dash-shortcuts>button small{font-size:10px;color:#8FA5BA}
+.dash-shortcuts>button em{font-style:normal;color:#7BAED3}
+.card,.ind-hero,.premium-quick{display:none}
+#p-status{min-width:180px}
+#p-tbody tr{transition:background .15s}
+#p-tbody td{vertical-align:middle}
+#p-tbody td:first-child{width:34px}
+#p-tbody td.c-nome{font-weight:650;color:#F0F5FA;min-width:180px}
+#p-tbody .row-actions{gap:5px}
+#p-tbody .row-actions .btn{padding:7px 9px}
+#main .hd .btn{white-space:nowrap}
+#main .panel:has(#p-tbody){padding:15px}
+#main .panel:has(#p-tbody)>div:first-child{color:#9EB2C6;font-size:12px}
+#main .filters label{display:flex;align-items:center;gap:7px}
+#main .filters input[type=checkbox]{accent-color:#4C95C6}
+#main .form-grid .field[style*="grid-column:1/-1"]{grid-column:1/-1}
+#main .preview-wrap{position:relative}
+#main .preview-wrap:before{content:"PRÉVIA DA ETIQUETA";position:absolute;top:9px;left:12px;font-size:9px;letter-spacing:.14em;color:#8099B1;font-weight:800}
+#main .preview-wrap{padding-top:35px}
+#main .panel:has(#f-save){max-width:1050px;margin-inline:auto}
+#main .panel:has(#f-save)>.form-grid{max-width:100%}
+#main .panel:has(#f-save) #f-save{min-width:220px;min-height:48px}
+#main .panel:has(#f-save) .preview-wrap{margin-top:20px}
+#main .panel:has(#f-save) .loc-opt{background:#102136;border-color:#344A63;color:#DCE8F3}
+#main .panel:has(#f-save) .loc-opt.sel{border-color:#5B9BC9;background:rgba(65,137,188,.2)}
+#main .panel:has(#f-save) .loc-opt .num{background:#2C638C}
+#main .imp-wrap{border-color:#2B4056}
+#main .imp-wrap th{background:#172B40}
+#main .pages{background:#0D1A29}
+#main .pg{border-radius:3px}
+#main .print-config .field{background:#15273B;border:1px solid #293E55;border-radius:9px;padding:10px}
+#main .hd+.filters{margin-bottom:14px}
+#main .filters+.filters{margin-top:-3px}
+#main .dash-activity .panel{margin:0}
+@media(max-width:1100px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-insights{grid-template-columns:1fr}}
+@media(max-width:860px){
+ main{padding:0 14px 90px}
+ .sidebar{background:#0B1725;border-right:1px solid #2A4058}
+ .dash-welcome{padding:22px 18px}
+ .dash-mark{width:105px;height:105px}
+ .dash-mark span{font-size:25px}
+ .dash-mark b{font-size:8px}
+ .dash-mark small{font-size:6px}
+ .dash-bottom-grid{grid-template-columns:1fr}
+ .dash-kpis{gap:9px}
+ .dash-kpi{padding:13px;grid-template-columns:30px 1fr}
+ .kpi-icon{width:30px;height:30px}
+ .dash-kpi strong{font-size:25px}
+ .dash-section-title>small{display:none}
+ .panel{padding:15px}
+ .filters{padding:10px}
+}
+@media(max-width:560px){
+ .dash-welcome{display:block}
+ .dash-mark{display:none}
+ .dash-welcome h1{font-size:29px}
+ .dash-welcome p{font-size:12px}
+ .dash-actions .btn{flex:1;justify-content:center}
+ .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dash-kpi{grid-template-columns:1fr;gap:5px;align-content:start;min-height:126px}
+ .kpi-icon{grid-row:auto}
+ .dash-kpi strong{font-size:27px}
+ .dash-kpi small{font-size:9px}
+ .dash-mini-stats{gap:5px}
+ .dash-mini-stats strong{font-size:17px}
+ .dash-mini-stats small{font-size:9px}
+ .dash-panel-head{align-items:flex-start}
+ .dash-recent-item .badge{font-size:9px;padding:3px 6px}
+ .hd{align-items:flex-start}
+ .hd h1{font-size:21px}
+ .hd p{font-size:12px}
+ #main .hd>.btn{width:100%;justify-content:center}
+ #main .filters>*{flex:1 1 100%;max-width:none}
+ #main .filters select{width:100%}
+ #main .panel:has(#p-tbody){padding:10px}
+ #main .panel:has(#p-tbody)>div:first-child{align-items:flex-start!important}
+ #main .form-grid{grid-template-columns:1fr}
+ #main .form-grid .field[style*="grid-column:1/-1"]{grid-column:auto}
+ #main .panel:has(#f-save) #f-save{width:100%}
+ #main .preview-wrap{padding-left:4px;padding-right:4px}
+ #main .label-card{max-width:100%}
+ #main .dash-table-panel .dash-panel-head{flex-direction:column}
+ #main .dash-table-panel .dash-panel-head .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.dash-kpi,.btn{transition:none!important}}
 </style>
 </body>
 </html>
