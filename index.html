@@ -1272,6 +1272,7 @@ function fecharScanner(){
   const status=document.getElementById('scan-inline-st'); if(status&&view==='scanner')status.textContent='Câmera desligada.';
 }
 async function abrirScanner(target='modal'){
+  if(typeof scanStream!=='undefined'&&scanStream)fecharScanner();
   scanTarget=target;
   const inline=target==='inline';
   const modal=document.getElementById('scan');
@@ -1350,7 +1351,7 @@ function locBadge(l){
 }
 function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-function setView(v){ if(view==='scanner'&&v!=='scanner'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
+function setView(v){ try{ if(view==='scanner'&&v!=='scanner'&&typeof scanStream!=='undefined'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
 
 function confirmModal(title, msg, onYes){
@@ -1361,8 +1362,8 @@ function confirmModal(title, msg, onYes){
   root.querySelector('#m-yes').onclick=()=>{ root.innerHTML=''; onYes(); };
 }
 
-function fitLogos(){ document.querySelectorAll('.logo').forEach(l=>{ const pr=l.querySelector('.pr'), tc=l.querySelector('.tc'); tc.style.fontSize=''; const w1=pr.getBoundingClientRect().width, w2=tc.getBoundingClientRect().width; if(w1&&w2){ tc.style.fontSize=(parseFloat(getComputedStyle(tc).fontSize)*w1/w2)+'px'; } }); }
-function render(){ renderView(); fitLogos(); }
+function fitLogos(){ document.querySelectorAll('.logo').forEach(l=>{ const pr=l.querySelector('.pr'), tc=l.querySelector('.tc'); if(!pr||!tc)return; tc.style.fontSize=''; const w1=pr.getBoundingClientRect().width, w2=tc.getBoundingClientRect().width; if(w1&&w2){ const base=parseFloat(getComputedStyle(tc).fontSize)||16; tc.style.fontSize=(base*w1/w2)+'px'; } }); }
+function render(){ try{ renderView(); requestAnimationFrame(()=>{try{fitLogos();}catch(e){console.warn('Ajuste visual do logo:',e);}}); }catch(e){ console.error('Erro ao abrir tela:',e); const m=document.getElementById('main'); if(m)m.innerHTML='<div class="panel"><h2>Não foi possível abrir esta tela</h2><p>Atualize a página com Ctrl + F5 e tente novamente.</p></div>'; } }
 function renderView(){
   const m=document.getElementById('main');
   if(view==='importar') return renderImportar(m);
@@ -2662,6 +2663,12 @@ input::placeholder,textarea::placeholder{color:#73869D}
 .scanner-tip p{font-size:10px;color:#9BAFC2;line-height:1.5;margin:5px 0 0}
 @media(max-width:850px){.scanner-workspace{grid-template-columns:1fr}.scanner-instructions{display:none}}
 @media(max-width:600px){.scanner-page-hero{padding:20px 17px}.scanner-page-hero h1{font-size:22px}.scanner-page-icon{width:54px;height:54px;font-size:26px}.scanner-viewer{padding:11px}.scanner-camera-frame{aspect-ratio:4/3}.scanner-controls{flex-direction:column}.scanner-controls .btn{width:100%}}
+</style>
+<style id="scanner-freeze-fix">
+/* Evita que a tela do scanner force redimensionamentos e animações pesadas antes da câmera iniciar. */
+.scanner-camera-frame video{transform:translateZ(0);backface-visibility:hidden}
+.scanner-camera-frame:not(.lendo) .scan-line{display:none}
+.scanner-camera-frame .scanner-target{will-change:auto}
 </style>
 </body>
 </html>
