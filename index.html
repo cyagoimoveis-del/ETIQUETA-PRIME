@@ -1236,40 +1236,86 @@ function wireAuthExtras(){
 }
 
 function carregarZXing(){ return new Promise((res,rej)=>{ if(window.ZXing) return res(); const t=document.createElement('script'); t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; t.onload=res; t.onerror=rej; document.head.appendChild(t); }); }
+
+/* Recorta a imagem exatamente na área visível do visor.
+   Assim, nenhuma região escondida/cortada fora da moldura participa da leitura. */
+function criarRecorteLeitor(video){
+  if(!video.videoWidth||!video.videoHeight) return null;
+  const w=video.clientWidth||video.getBoundingClientRect().width;
+  const h=video.clientHeight||video.getBoundingClientRect().height;
+  if(!w||!h) return null;
+  // Equivale ao object-fit: cover usado no vídeo.
+  const scale=Math.max(w/video.videoWidth,h/video.videoHeight);
+  const sw=Math.min(video.videoWidth,w/scale);
+  const sh=Math.min(video.videoHeight,h/scale);
+  const sx=(video.videoWidth-sw)/2;
+  const sy=(video.videoHeight-sh)/2;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(sw));
+  canvas.height=Math.max(1,Math.round(sh));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+  return canvas;
+}
 function fecharScanner(){
   document.getElementById('scan-box').classList.remove('lendo','ok');
   if(scanStop){ try{ scanStop(); }catch(e){} scanStop=null; }
   if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
-  const v=document.getElementById('scan-video'); v.srcObject=null; document.getElementById('scan').classList.remove('show');
+  const v=document.getElementById('scan-video'); v.pause(); v.srcObject=null; v.onplaying=null;
+  document.getElementById('scan').classList.remove('show');
 }
 async function abrirScanner(){
-  document.getElementById('scan').classList.add('show');
+  const modal=document.getElementById('scan');
   const video=document.getElementById('scan-video'), st=document.getElementById('scan-st');
-  st.textContent='Aponte a câmera para o código de barras…';
-  const box=document.getElementById('scan-box'), g=sheetGeo();
-  if(g) box.style.aspectRatio=g.w+'/'+g.h;   // mesmo formato da etiqueta
-  video.onplaying=()=>{ box.classList.add('lendo'); st.textContent='Lendo… centralize o código na moldura'; };
-  let lido=false;
+  const box=document.getElementById('scan-box');
+  modal.classList.add('show');
+  st.textContent='Aponte o código para dentro da moldura do leitor.';
+  box.classList.remove('ok','lendo');
+  box.style.aspectRatio='2/1';
+  let lido=false, ativo=true, timer=null;
   const done=code=>{
-    if(lido) return; lido=true;
-    box.classList.remove('lendo'); box.classList.add('ok'); video.pause(); st.textContent='✔ Código lido: '+code; navigator.vibrate?.(120);
+    if(lido||!code) return;
+    lido=true; ativo=false;
+    if(timer) clearTimeout(timer);
+    box.classList.remove('lendo'); box.classList.add('ok');
+    video.pause(); st.textContent='✔ Código lido: '+code; navigator.vibrate?.(120);
     setTimeout(()=>{ if(!box.classList.contains('ok')) return; fecharScanner(); search=code; showAllPrint=true; setView('planilha'); toast('Código lido: '+code); },900);
   };
   try{
-    if('BarcodeDetector' in window){
-      const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});
-      scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
-      video.srcObject=scanStream; await video.play();
-      let alive=true; scanStop=()=>{ alive=false; };
-      const tick=async()=>{ if(!alive) return; try{ const r=await det.detect(video); if(r.length){ done(r[0].rawValue); return; } }catch(e){} setTimeout(tick,250); };
-      tick();
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=scanStream;
+    await video.play();
+    box.classList.add('lendo');
+    st.textContent='Leitura ativa somente dentro da moldura.';
+    const useNative='BarcodeDetector' in window;
+    let detector=null, reader=null;
+    if(useNative){
+      detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});
     }else{
-      st.textContent='Carregando leitor…'; await carregarZXing();
-      const reader=new ZXing.BrowserMultiFormatReader(); scanStop=()=>reader.reset();
-      st.textContent='Aponte a câmera para o código de barras…';
-      await reader.decodeFromVideoDevice(null,video,r=>{ if(r) done(r.getText()); });
+      st.textContent='Carregando leitor…';
+      await carregarZXing();
+      reader=new ZXing.BrowserMultiFormatReader();
     }
-  }catch(e){ st.textContent='Não consegui abrir a câmera. Permita o acesso à câmera no navegador (o site precisa estar em HTTPS).'; }
+    scanStop=()=>{ativo=false;if(timer)clearTimeout(timer);};
+    const tick=async()=>{
+      if(!ativo||lido||!modal.classList.contains('show')) return;
+      try{
+        const recorte=criarRecorteLeitor(video);
+        if(recorte){
+          if(detector){
+            const encontrados=await detector.detect(recorte);
+            if(encontrados&&encontrados.length){done(encontrados[0].rawValue);return;}
+          }else if(reader){
+            try{const resultado=reader.decodeFromCanvas(recorte);if(resultado){done(resultado.getText());return;}}catch(e){}
+          }
+        }
+      }catch(e){}
+      if(ativo&&!lido) timer=setTimeout(tick,180);
+    };
+    tick();
+  }catch(e){
+    st.textContent='Não consegui abrir a câmera. Verifique a permissão de câmera do navegador.';
+  }
 }
 function initApp(){
   if(!SB_OK){ setSync('off'); aplicarPapel(); return; }
