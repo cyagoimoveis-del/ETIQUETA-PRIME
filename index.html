@@ -1051,6 +1051,7 @@ tbody tr:hover{background:#242C29!important}
     <button class="nav-item" data-view="planilha"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16"/></svg>Planilha</button>
     <button class="nav-item" data-view="modelos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Meus modelos</button>
     <button class="nav-item" data-view="imprimir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg>Imprimir</button>
+    <button class="nav-item" data-view="scanner"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:9px"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>Scanner</button>
     <div class="ind-nav-label ind-nav-secondary">GESTÃO E CONTROLE</div>
     <button class="nav-item" data-view="relatorios"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:9px"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Relatórios</button>
     <button class="nav-item" data-view="historico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M12 7v5l4 2M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18"/></svg>Histórico</button>
@@ -1257,64 +1258,65 @@ function criarRecorteLeitor(video){
   ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
   return canvas;
 }
+let scanTarget='modal';
 function fecharScanner(){
-  document.getElementById('scan-box').classList.remove('lendo','ok');
-  if(scanStop){ try{ scanStop(); }catch(e){} scanStop=null; }
-  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
-  const v=document.getElementById('scan-video'); v.pause(); v.srcObject=null; v.onplaying=null;
-  document.getElementById('scan').classList.remove('show');
+  const inlineBox=document.getElementById('scan-inline-box');
+  const modalBox=document.getElementById('scan-box');
+  [inlineBox,modalBox].forEach(x=>x?.classList.remove('lendo','ok'));
+  if(scanStop){try{scanStop();}catch(e){}scanStop=null;}
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+  ['scan-inline-video','scan-video'].forEach(id=>{const v=document.getElementById(id);if(v){v.pause();v.srcObject=null;v.onplaying=null;}});
+  const modal=document.getElementById('scan'); if(modal)modal.classList.remove('show');
+  const stop=document.getElementById('scan-inline-stop'); if(stop)stop.disabled=true;
+  const start=document.getElementById('scan-inline-start'); if(start)start.disabled=false;
+  const status=document.getElementById('scan-inline-st'); if(status&&view==='scanner')status.textContent='Câmera desligada.';
 }
-async function abrirScanner(){
+async function abrirScanner(target='modal'){
+  scanTarget=target;
+  const inline=target==='inline';
   const modal=document.getElementById('scan');
-  const video=document.getElementById('scan-video'), st=document.getElementById('scan-st');
-  const box=document.getElementById('scan-box');
-  modal.classList.add('show');
+  const video=document.getElementById(inline?'scan-inline-video':'scan-video');
+  const st=document.getElementById(inline?'scan-inline-st':'scan-st');
+  const box=document.getElementById(inline?'scan-inline-box':'scan-box');
+  if(!video||!box||!st)return;
+  if(inline){const start=document.getElementById('scan-inline-start');if(start)start.disabled=true;const stop=document.getElementById('scan-inline-stop');if(stop)stop.disabled=false;}
+  else modal.classList.add('show');
   st.textContent='Aponte o código para dentro da moldura do leitor.';
   box.classList.remove('ok','lendo');
   box.style.aspectRatio='2/1';
-  let lido=false, ativo=true, timer=null;
+  let lido=false,ativo=true,timer=null;
   const done=code=>{
-    if(lido||!code) return;
-    lido=true; ativo=false;
-    if(timer) clearTimeout(timer);
-    box.classList.remove('lendo'); box.classList.add('ok');
-    video.pause(); st.textContent='✔ Código lido: '+code; navigator.vibrate?.(120);
-    setTimeout(()=>{ if(!box.classList.contains('ok')) return; fecharScanner(); search=code; showAllPrint=true; setView('planilha'); toast('Código lido: '+code); },900);
+    if(lido||!code)return;
+    lido=true;ativo=false;if(timer)clearTimeout(timer);
+    box.classList.remove('lendo');box.classList.add('ok');
+    video.pause();st.textContent='✔ Código lido: '+code;navigator.vibrate?.(120);
+    setTimeout(()=>{if(!box.classList.contains('ok'))return;fecharScanner();search=code;showAllPrint=true;setView('planilha');toast('Código lido: '+code);},850);
   };
   try{
     scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=scanStream;
-    await video.play();
+    video.srcObject=scanStream;await video.play();
     box.classList.add('lendo');
     st.textContent='Leitura ativa somente dentro da moldura.';
-    const useNative='BarcodeDetector' in window;
-    let detector=null, reader=null;
-    if(useNative){
-      detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});
-    }else{
-      st.textContent='Carregando leitor…';
-      await carregarZXing();
-      reader=new ZXing.BrowserMultiFormatReader();
-    }
+    const useNative='BarcodeDetector'in window;
+    let detector=null,reader=null;
+    if(useNative){detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});}
+    else{st.textContent='Carregando leitor…';await carregarZXing();reader=new ZXing.BrowserMultiFormatReader();}
     scanStop=()=>{ativo=false;if(timer)clearTimeout(timer);};
     const tick=async()=>{
-      if(!ativo||lido||!modal.classList.contains('show')) return;
+      if(!ativo||lido||(inline?view!=='scanner':!modal.classList.contains('show')))return;
       try{
         const recorte=criarRecorteLeitor(video);
         if(recorte){
-          if(detector){
-            const encontrados=await detector.detect(recorte);
-            if(encontrados&&encontrados.length){done(encontrados[0].rawValue);return;}
-          }else if(reader){
-            try{const resultado=reader.decodeFromCanvas(recorte);if(resultado){done(resultado.getText());return;}}catch(e){}
-          }
+          if(detector){const encontrados=await detector.detect(recorte);if(encontrados?.length){done(encontrados[0].rawValue);return;}}
+          else if(reader){try{const resultado=reader.decodeFromCanvas(recorte);if(resultado){done(resultado.getText());return;}}catch(e){}}
         }
       }catch(e){}
-      if(ativo&&!lido) timer=setTimeout(tick,180);
+      if(ativo&&!lido)timer=setTimeout(tick,180);
     };
     tick();
   }catch(e){
-    st.textContent='Não consegui abrir a câmera. Verifique a permissão de câmera do navegador.';
+    st.textContent='Não foi possível abrir a câmera. Verifique a permissão do navegador e tente novamente.';
+    if(inline){const start=document.getElementById('scan-inline-start');if(start)start.disabled=false;const stop=document.getElementById('scan-inline-stop');if(stop)stop.disabled=true;}
   }
 }
 function initApp(){
@@ -1348,7 +1350,7 @@ function locBadge(l){
 }
 function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-function setView(v){ stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
+function setView(v){ if(view==='scanner'&&v!=='scanner'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.getElementById('sidebar').classList.remove('open'); render(); }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
 
 function confirmModal(title, msg, onYes){
@@ -1368,6 +1370,7 @@ function renderView(){
   if(view==='criar') return renderCriar(m);
   if(view==='planilha') return renderPlanilha(m);
   if(view==='imprimir') return renderImprimir(m);
+  if(view==='scanner') return renderScanner(m);
   if(view==='modelos') return renderModelos(m);
   if(view==='relatorios') return renderRelatorios(m);
   if(view==='historico') return renderHistorico(m);
@@ -2078,6 +2081,36 @@ function renderPreview(m){
   box.innerHTML=pages.map((it,i)=>`<div><div class="pgtag">Folha ${i+1} de ${pages.length}</div><div class="pg">${pageSvg(it,g)}</div></div>`).join('');
 }
 
+
+function renderScanner(m){
+  m.innerHTML=mobileBar('Scanner')+`
+    <section class="scanner-page-hero">
+      <div><span>LEITURA DE CÓDIGO DE BARRAS</span><h1>Scanner de produtos</h1><p>Use a câmera para localizar rapidamente uma etiqueta cadastrada. A leitura é limitada à moldura azul.</p></div>
+      <div class="scanner-page-icon">▥</div>
+    </section>
+    <section class="scanner-workspace">
+      <div class="scanner-viewer">
+        <div class="scanner-viewer-top"><span><i></i> ÁREA DE LEITURA</span><small>CODE 128 · EAN · UPC</small></div>
+        <div class="scanner-camera-frame" id="scan-inline-box">
+          <video id="scan-inline-video" playsinline muted></video>
+          <div class="scanner-target"><i></i><b></b><em></em></div>
+          <div class="scan-line"></div>
+          <div class="scanner-frame-hint">POSICIONE O CÓDIGO DENTRO DESTA ÁREA</div>
+        </div>
+        <div class="scanner-inline-status" id="scan-inline-st">A câmera ainda não foi iniciada.</div>
+        <div class="scanner-controls"><button class="btn btn-accent" id="scan-inline-start">Abrir câmera e iniciar leitura</button><button class="btn btn-ghost" id="scan-inline-stop" disabled>Parar câmera</button></div>
+      </div>
+      <aside class="scanner-instructions">
+        <span>COMO USAR</span><h2>Leitura precisa</h2>
+        <ol><li><b>Permita a câmera</b><small>Autorize o acesso quando o navegador solicitar.</small></li><li><b>Enquadre o código</b><small>Mantenha as barras dentro da moldura azul. A área externa não participa da leitura.</small></li><li><b>Aguarde a identificação</b><small>Ao reconhecer o código, o sistema abrirá a planilha com o produto localizado.</small></li></ol>
+        <div class="scanner-tip"><b>Dica</b><p>Afaste ou aproxime o aparelho até o código ficar nítido e bem iluminado.</p></div>
+      </aside>
+    </section>`;
+  wireHam();
+  m.querySelector('#scan-inline-start').onclick=()=>abrirScanner('inline');
+  m.querySelector('#scan-inline-stop').onclick=fecharScanner;
+}
+
 function renderImprimir(m){
   if(!printInit){ printInit=true; labels.filter(l=>l.status==='aguardando').forEach(l=>printSel.add(l.id)); }
   const pool = showAllPrint? labels : labels.filter(l=>l.status==='aguardando');
@@ -2223,7 +2256,7 @@ document.getElementById('file-import').onchange=(e)=>{
 setView('dashboard');
 initApp();
 document.getElementById('scan-close').onclick=fecharScanner;
-document.getElementById('fab-scan').onclick=abrirScanner;
+document.getElementById('fab-scan').onclick=()=>abrirScanner('modal');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 </script>
@@ -2588,6 +2621,47 @@ input::placeholder,textarea::placeholder{color:#73869D}
  .report-data-heading{align-items:flex-start;flex-direction:column}
  #r-box{padding:13px}
 }
+</style>
+
+<style id="scanner-tab-design">
+.scanner-page-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 30px;margin-bottom:18px;border:1px solid #31516F;border-radius:15px;background:radial-gradient(circle at 80% 30%,rgba(67,143,193,.18),transparent 30%),linear-gradient(110deg,#172F47,#102135)}
+.scanner-page-hero span{font-size:9px;letter-spacing:.16em;color:#83B9DF;font-weight:800}
+.scanner-page-hero h1{font-size:27px;margin:7px 0;color:#F2F7FC}
+.scanner-page-hero p{font-size:12px;color:#A2B7CA;margin:0;max-width:570px;line-height:1.6}
+.scanner-page-icon{width:74px;height:74px;display:grid;place-items:center;border-radius:14px;background:#1A3A55;border:1px solid #47749A;color:#A6D5F3;font-size:35px}
+.scanner-workspace{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr);gap:16px;align-items:start}
+.scanner-viewer,.scanner-instructions{background:#132235;border:1px solid #2A4058;border-radius:14px;padding:18px}
+.scanner-viewer-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.scanner-viewer-top>span{font-size:10px;letter-spacing:.13em;font-weight:800;color:#B7D5EB}
+.scanner-viewer-top i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#56C895;margin-right:7px}
+.scanner-viewer-top small{font-size:9px;color:#8299AF}
+.scanner-camera-frame{position:relative;width:100%;max-width:720px;margin:auto;aspect-ratio:16/9;overflow:hidden;border:2px solid #4B91C5;border-radius:12px;background:radial-gradient(ellipse at center,#172B40,#08121F);box-shadow:inset 0 0 0 1px rgba(130,190,230,.12)}
+.scanner-camera-frame video{width:100%;height:100%;object-fit:cover;display:block}
+.scanner-target{position:absolute;left:10%;right:10%;top:25%;height:50%;border:2px solid rgba(108,190,239,.95);border-radius:9px;box-shadow:0 0 0 999px rgba(0,0,0,.48),0 0 18px rgba(70,160,220,.2);pointer-events:none}
+.scanner-target:before,.scanner-target:after,.scanner-target i:before,.scanner-target i:after{content:"";position:absolute;width:20px;height:20px;border-color:#8ED0FA;border-style:solid}
+.scanner-target:before{top:-2px;left:-2px;border-width:3px 0 0 3px;border-radius:6px 0 0}
+.scanner-target:after{top:-2px;right:-2px;border-width:3px 3px 0 0;border-radius:0 6px 0 0}
+.scanner-target i:before{bottom:-2px;left:-2px;border-width:0 0 3px 3px;border-radius:0 0 0 6px}
+.scanner-target i:after{bottom:-2px;right:-2px;border-width:0 3px 3px 0;border-radius:0 0 6px}
+.scanner-camera-frame .scan-line{left:11%;right:11%;background:#68B9EB;box-shadow:0 0 12px 3px #3D98D3}
+.scanner-camera-frame.lendo .scan-line{display:block}
+.scanner-camera-frame.ok{border-color:#45C88C;box-shadow:0 0 22px rgba(69,200,140,.25)}
+.scanner-frame-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:8px;letter-spacing:.13em;color:#D7EDFC;text-shadow:0 1px 5px #000;pointer-events:none}
+.scanner-inline-status{min-height:38px;display:grid;place-items:center;text-align:center;font-size:12px;color:#AFC5D8;padding:10px}
+.scanner-controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.scanner-controls .btn{min-height:44px}
+.scanner-instructions>span{font-size:9px;letter-spacing:.14em;color:#83B9DF;font-weight:800}
+.scanner-instructions h2{font-size:19px;margin:7px 0 16px;color:#EDF5FB}
+.scanner-instructions ol{list-style:none;padding:0;margin:0;display:grid;gap:17px;counter-reset:scanstep}
+.scanner-instructions li{display:grid;grid-template-columns:28px 1fr;gap:10px;counter-increment:scanstep}
+.scanner-instructions li:before{content:counter(scanstep,decimal-leading-zero);width:27px;height:27px;display:grid;place-items:center;border-radius:7px;background:#244A69;color:#B6D9F2;font-size:9px;font-weight:800}
+.scanner-instructions li b{font-size:12px;color:#EAF2F8}
+.scanner-instructions li small{display:block;font-size:10px;line-height:1.5;color:#8FA5BA;margin-top:4px}
+.scanner-tip{margin-top:20px;padding:12px;border:1px solid #34516D;border-radius:9px;background:#172D43}
+.scanner-tip b{font-size:11px;color:#9CC8E8}
+.scanner-tip p{font-size:10px;color:#9BAFC2;line-height:1.5;margin:5px 0 0}
+@media(max-width:850px){.scanner-workspace{grid-template-columns:1fr}.scanner-instructions{display:none}}
+@media(max-width:600px){.scanner-page-hero{padding:20px 17px}.scanner-page-hero h1{font-size:22px}.scanner-page-icon{width:54px;height:54px;font-size:26px}.scanner-viewer{padding:11px}.scanner-camera-frame{aspect-ratio:4/3}.scanner-controls{flex-direction:column}.scanner-controls .btn{width:100%}}
 </style>
 </body>
 </html>
