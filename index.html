@@ -1505,7 +1505,7 @@ document.addEventListener('input',ev=>{ const c=ev.target; if(c.id!=='f-codigo')
 async function renderRelatorios(m){
   const isoDia=d=>{ const x=new Date(d); return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10); };
   const dataLocal=v=>{ const d=new Date(v); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
-  m.innerHTML=mobileBar('Relatórios')+`<div class="hd"><div><h1>Relatórios</h1><p>Consulte e gerencie os registros de atividades.</p></div></div>
+  m.innerHTML=mobileBar('Relatórios')+`<div class="report-hero"><div><span>INTELIGÊNCIA OPERACIONAL</span><h1>Relatórios de atividade</h1><p>Analise o histórico de operações, acompanhe a produção e exporte os dados do sistema.</p></div><div class="report-hero-mark">DADOS<br><b>PTC</b></div></div>
   <div class="filters">
     <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="r-todos" checked> Todos os dias</label>
     <label>De <input type="date" id="r-de" value="${isoDia(new Date(Date.now()-29*864e5))}" disabled></label>
@@ -1523,12 +1523,21 @@ async function renderRelatorios(m){
     registros.forEach(h=>{ const k=(h.usuario||'—')+'|'+(h.operacao||'—'); soma[k]=(soma[k]||0)+1; if(h.operacao==='Criada'){ const d=isoDia(h.em); dia[d]=(dia[d]||0)+1; } });
     linhas=Object.entries(soma).sort().map(([k,n])=>{ const [u,o]=k.split('|'); return {Funcionário:u,Operação:o,Quantidade:n}; });
     const max=Math.max(1,...Object.values(dia));
+    const criadas=registros.filter(h=>h.operacao==='Criada').length;
+    const usuarios=new Set(registros.map(h=>(h.usuario||'').trim()).filter(Boolean)).size;
+    const operacoes=new Set(registros.map(h=>(h.operacao||'').trim()).filter(Boolean)).size;
+    const resumoHtml=`<section class="report-kpis">
+      <div><span>REGISTROS NO PERÍODO</span><strong>${registros.length}</strong><small>Atividades carregadas</small></div>
+      <div><span>ETIQUETAS CRIADAS</span><strong>${criadas}</strong><small>Operações de criação</small></div>
+      <div><span>FUNCIONÁRIOS</span><strong>${usuarios}</strong><small>Com atividade registrada</small></div>
+      <div><span>TIPOS DE OPERAÇÃO</span><strong>${operacoes}</strong><small>Categorias identificadas</small></div>
+    </section>`;
     const graf=Object.keys(dia).sort().map(d=>`<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0"><span style="min-width:48px">${d.slice(8)}/${d.slice(5,7)}/${d.slice(0,4)}</span><div style="height:12px;width:${dia[d]*70/max}%;background:var(--accent);border-radius:3px"></div>${dia[d]}</div>`).join('');
-    box.innerHTML=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px"><strong>${registros.length} registro(s) carregado(s)</strong><span style="color:var(--muted)">Exibindo ${visiveis.length}</span></div>
+    box.innerHTML=resumoHtml+`<div class="report-data-heading"><b>ANÁLISE DA OPERAÇÃO</b><span>${registros.length} registro(s) carregado(s) · Exibindo ${visiveis.length}</span></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px"><strong><span style="color:var(--muted)">Exibindo ${visiveis.length}</span></div>
       ${Object.keys(dia).length?`<h3 style="margin-top:0">Etiquetas criadas por dia</h3>${graf}`:''}
-      <h3>Resumo por funcionário e operação</h3>
+      <div class="report-subheading"><span>01</span><div><b>Resumo por funcionário e operação</b><small>Volume de atividades agrupado por pessoa e tipo.</small></div></div>
       ${linhas.length?`<div style="overflow-x:auto"><table><thead><tr><th>Funcionário</th><th>Operação</th><th>Quantidade</th></tr></thead><tbody>${linhas.map(r=>`<tr><td>${esc(r.Funcionário)}</td><td>${esc(r.Operação)}</td><td>${r.Quantidade}</td></tr>`).join('')}</tbody></table></div>`:''}
-      <h3 style="margin-top:22px">Todos os registros</h3>
+      <div class="report-subheading report-subheading-gap"><span>02</span><div><b>Registro detalhado</b><small>Consulte, pesquise e edite cada atividade.</small></div></div>
       ${visiveis.length?`<div style="overflow-x:auto"><table><thead><tr><th>Data e hora</th><th>Funcionário</th><th>Operação</th><th>Produto</th><th>Código</th><th>Etiqueta ID</th><th>Ação</th></tr></thead><tbody>${visiveis.map(h=>`<tr><td>${esc(new Date(h.em).toLocaleString('pt-BR'))}</td><td>${esc(h.usuario||'—')}</td><td>${esc(h.operacao||'—')}</td><td>${esc(h.produto||'—')}</td><td>${esc(h.codigo||'—')}</td><td>${esc(h.etiqueta_id||'—')}</td><td><button class="btn btn-ghost btn-sm r-editar" data-id="${h.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum registro encontrado.</div>'}
       <div id="r-editor"></div>`;
     box.querySelectorAll('.r-editar').forEach(btn=>btn.onclick=()=>editar(registros.find(h=>String(h.id)===btn.dataset.id)));
@@ -1562,7 +1571,7 @@ async function renderRelatorios(m){
   };
   const carregar=async()=>{
     if(!sb){box.textContent='Disponível só com o Supabase.';return;}
-    box.textContent='Carregando registros…';
+    box.innerHTML='<div class="report-loading"><span class="report-loading-dot"></span>Buscando atividades no banco de dados…</div>';
     const dados=[];
     for(let i=0;;i+=1000){
       let q=sb.from('historico').select('*').order('em',{ascending:false}).order('id',{ascending:false}).range(i,i+999);
@@ -1648,14 +1657,16 @@ function renderDashboard(m){
 function renderCriar(m){
   m.innerHTML = mobileBar('Nova etiqueta') + `
   <div class="hd"><div><h1>Nova etiqueta</h1><p>Preencha os dados — a prévia atualiza em tempo real</p></div></div>
-  <div class="panel">
+  <div class="panel create-workspace">
+  <div class="create-intro"><span>CADASTRO DE PRODUTO</span><h2>Informações da etiqueta</h2><p>Preencha os dados do produto. A prévia será atualizada automaticamente antes de gerar.</p></div>
+  <div class="create-section-label"><b>01</b><span>IDENTIFICAÇÃO DO PRODUTO</span></div>
   <div class="form-grid">
     <div class="field"><label>Fornecedor</label><input id="f-forn" list="dl-forn" placeholder="EX: FORNECEDOR A (OPCIONAL)" autocomplete="off" style="text-transform:uppercase"><datalist id="dl-forn">${fornecedores().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
     <div class="field"><label>Nome do produto *</label><input id="f-nome" placeholder="EX: ANEL DE VEDAÇÃO 11625" autocomplete="off" style="text-transform:uppercase"></div>
     <div class="field"><label>Código (base do código de barras) *</label><input id="f-codigo" placeholder="EX: 11625" autocomplete="off" style="text-transform:uppercase"></div>
     <div class="field"><label>Quantidade no produto</label><input id="f-qtd" type="number" min="1" value="1"></div>
     <div class="field"><label>Quantas etiquetas criar agora</label><input id="f-copias" type="number" min="1" value="1"></div>
-    <div class="field" style="grid-column:1/-1">
+    <div class="field create-location-field" style="grid-column:1/-1">
       <label>Localização do produto</label>
       <div class="loc-picker" id="f-loc-picker">
         <button type="button" class="loc-opt" data-loc="1"><span class="num">1</span> Andar de baixo</button>
@@ -1664,12 +1675,14 @@ function renderCriar(m){
       <input id="f-loc-detalhe" placeholder="Detalhe da localização (opcional): ex. prateleira 3, corredor 2" autocomplete="off" style="margin-top:8px;width:100%">
     </div>
   </div>
+  <div class="create-section-label create-location-title"><b>02</b><span>LOCALIZAÇÃO E ARMAZENAMENTO</span></div>
   <div id="f-err" class="errmsg" style="margin-top:8px"></div>
+  <div class="create-preview-heading"><div><b>03 · CONFERÊNCIA</b><small>Confira como a etiqueta será impressa.</small></div><span>PRÉVIA AO VIVO</span></div>
   <div class="preview-wrap"><div class="label-card" id="preview">
     <div class="lc-top"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div></div><div class="lc-red"></div>
     <div class="lc-band"><div class="pn">—</div><div class="pq">Qtd: —</div><div class="lc-bar"><svg id="pv-svg"></svg></div></div>
   </div></div>
-  <div style="display:flex;gap:10px"><button class="btn btn-accent" id="f-save">Gerar etiqueta</button></div>
+  <div class="create-submit-row"><div><b>Pronto para gerar?</b><small>O cadastro será salvo e sincronizado conforme a conexão do sistema.</small></div><button class="btn btn-accent" id="f-save">＋ Gerar etiqueta</button></div>
   </div>`;
   wireHam();
   const nome=m.querySelector('#f-nome'), cod=m.querySelector('#f-codigo'), qtd=m.querySelector('#f-qtd'), copiasEl=m.querySelector('#f-copias'), forn=m.querySelector('#f-forn');
@@ -1748,6 +1761,13 @@ function renderPlanilha(m){
   m.innerHTML = mobileBar('Planilha') + `
   <div class="hd"><div><h1>Planilha de etiquetas</h1><p>${filtered.length===labels.length? labels.length+' etiqueta(s) no total' : filtered.length+' de '+labels.length+' etiqueta(s)'}</p></div>
     <button class="btn btn-accent" id="p-nova">+ Nova etiqueta</button></div>
+  <section class="sheet-summary">
+    <div class="sheet-summary-item"><span>TOTAL CADASTRADO</span><strong>${labels.length}</strong><small>Etiquetas no sistema</small></div>
+    <div class="sheet-summary-item"><span>AGUARDANDO</span><strong>${labels.filter(l=>l.status!=='impressa').length}</strong><small>Na fila de impressão</small></div>
+    <div class="sheet-summary-item"><span>IMPRESSAS</span><strong>${labels.filter(l=>l.status==='impressa').length}</strong><small>Concluídas</small></div>
+    <div class="sheet-summary-item"><span>FORNECEDORES</span><strong>${new Set(labels.map(l=>(l.fornecedor||'').trim()).filter(Boolean)).size}</strong><small>Com produtos cadastrados</small></div>
+  </section>
+  <div class="sheet-toolbar-heading"><div><b>LOCALIZAR ETIQUETAS</b><small>Pesquise por produto, código, fornecedor ou localização.</small></div><span>${filtered.length} resultado(s)</span></div>
   <div class="filters">
     <input class="search" id="p-search" placeholder="Pesquisar por nome, código, fornecedor ou localização..." value="${esc(search)}">
     <button class="btn btn-ghost" id="p-scan" title="Ler código de barras com a câmera">Ler código</button>
@@ -1771,9 +1791,11 @@ function renderPlanilha(m){
     <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="p-showall" ${showAllPrint?'checked':''}> Mostrar também já impressas</label>
   </div>
   ${stFilter?`<p><button class="btn btn-ghost" id="st-x">Mostrando: ${{aguardando:'aguardando impressão',impressa:'já impressas',pdf:'PDF gerado'}[stFilter]} ✕</button></p>`:''}
+  <div class="sheet-bulk-heading"><div><b>AÇÕES EM LOTE</b><small>Selecione etiquetas na tabela para aplicar alterações em conjunto.</small></div></div>
   <div class="filters"><select id="m-op"><option value="">Edição em massa…</option><option value="forn">Trocar fornecedor</option><option value="1">Mover para andar de baixo</option><option value="2">Mover para andar de cima</option><option value="impressa">Marcar como impressa</option><option value="aguardando">Voltar para aguardando</option></select>
     <input id="m-val" placeholder="Novo fornecedor"><button class="btn btn-ghost" id="m-go">Aplicar às selecionadas</button></div>
-  <div class="panel">
+  <div class="panel sheet-table-panel">
+  <div class="sheet-table-caption"><b>REGISTROS DE ETIQUETAS</b><span>Use os títulos das colunas para ordenar.</span></div>
   ${filtered.length? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span>${filtered.length} etiqueta(s) · página ${pag+1} de ${Math.ceil(filtered.length/POR_PAG)}</span>
     <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="pg-a" ${pag?'':'disabled'}>Anterior</button><button class="btn btn-ghost btn-sm" id="pg-p" ${(pag+1)*POR_PAG<filtered.length?'':'disabled'}>Próxima</button><button class="btn btn-ghost btn-sm" id="pg-x">Exportar Excel</button></span></div><table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
     ${filtered.slice(pag*POR_PAG,(pag+1)*POR_PAG).map(l=>rowHtml(l)).join('')}
@@ -2412,6 +2434,114 @@ input::placeholder,textarea::placeholder{color:#73869D}
  #main .dash-table-panel .dash-panel-head .btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.dash-kpi,.btn{transition:none!important}}
+</style>
+
+<style id="etiqueta-pro-screen-redesign">
+/* PLANILHA: estrutura de gestão */
+.sheet-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.sheet-summary-item{padding:16px 18px;border:1px solid #2C4560;border-radius:12px;background:linear-gradient(145deg,#172C42,#112135);display:grid;gap:6px;min-width:0}
+.sheet-summary-item span{font-size:9px;letter-spacing:.13em;color:#82A9C9;font-weight:800}
+.sheet-summary-item strong{font-size:28px;line-height:1.1;color:#F0F6FB;font-variant-numeric:tabular-nums}
+.sheet-summary-item small{font-size:10px;color:#8299AF}
+.sheet-toolbar-heading,.sheet-bulk-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 2px 9px}
+.sheet-toolbar-heading>div,.sheet-bulk-heading>div{display:grid;gap:4px}
+.sheet-toolbar-heading b,.sheet-bulk-heading b,.sheet-table-caption b{font-size:10px;letter-spacing:.13em;color:#A9C8E2}
+.sheet-toolbar-heading small,.sheet-bulk-heading small,.sheet-table-caption span{font-size:11px;color:#8299AF}
+.sheet-toolbar-heading>span{font-size:11px;color:#8FBDE0;background:#1B3852;border:1px solid #315B7D;padding:6px 10px;border-radius:20px;white-space:nowrap}
+.sheet-table-panel{padding:0!important;overflow:hidden}
+.sheet-table-caption{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #2A4058;background:#172B40}
+.sheet-table-panel table{margin:0}
+.sheet-table-panel th{position:sticky;top:0;background:#1A3047;padding:13px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.sheet-table-panel td{padding:12px;white-space:nowrap;font-size:12px}
+.sheet-table-panel tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.sheet-table-panel tbody tr:hover{background:rgba(66,137,188,.11)}
+.sheet-table-panel .row-actions{display:flex;flex-wrap:nowrap}
+.sheet-table-panel .row-actions .btn{font-size:10px}
+/* CADASTRO: formulário e prévia em fluxo visual */
+.create-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);grid-template-areas:"intro intro" "step1 step1" "fields previewtitle" "step2 preview" "error preview" "submit submit";gap:0 24px;max-width:1120px;margin:0 auto;padding:26px}
+.create-intro{grid-area:intro;padding:0 0 20px;border-bottom:1px solid #2B4057;margin-bottom:18px}
+.create-intro>span{font-size:9px;letter-spacing:.15em;font-weight:800;color:#80B8E0}
+.create-intro h2{font-size:22px;margin:6px 0;color:#F1F6FB}
+.create-intro p{font-size:12px;color:#8FA5BA;margin:0;line-height:1.6}
+.create-section-label{grid-area:step1;display:flex;align-items:center;gap:9px;margin:0 0 12px}
+.create-section-label b{width:26px;height:26px;border-radius:7px;background:#244A69;color:#A9D5F4;display:grid;place-items:center;font-size:11px}
+.create-section-label span{font-size:10px;letter-spacing:.13em;color:#A9C8E2;font-weight:800}
+.create-workspace>.form-grid{grid-area:fields;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;margin:0}
+.create-workspace>.form-grid .field{padding:13px;background:#102136;border-color:#2B435C}
+.create-workspace>.form-grid .field label{display:block;margin-bottom:8px;color:#B9CBDB;font-size:11px}
+.create-workspace>.form-grid .field input{width:100%;min-height:42px}
+.create-workspace>.form-grid .create-location-field{display:none}
+.create-location-title{grid-area:step2;margin:15px 0 10px}
+.create-workspace>.form-grid .field:nth-child(6){display:block}
+.create-preview-heading{grid-area:previewtitle;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.create-preview-heading b{display:block;font-size:10px;letter-spacing:.1em;color:#A9C8E2}
+.create-preview-heading small{display:block;color:#8299AF;font-size:10px;margin-top:4px}
+.create-preview-heading>span{font-size:8px;color:#7ED7AA;letter-spacing:.1em;white-space:nowrap}
+.create-workspace>.preview-wrap{grid-area:preview;align-self:start;min-height:240px;display:flex;align-items:center;justify-content:center;padding:44px 12px 22px;background:linear-gradient(145deg,#0C1928,#14283D);border:1px dashed #3C5D7B}
+.create-workspace>.preview-wrap .label-card{max-width:100%;transform:scale(.92);transform-origin:center}
+.create-workspace>#f-err{grid-area:error;min-height:22px}
+.create-submit-row{grid-area:submit;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:22px;padding-top:18px;border-top:1px solid #2B4057}
+.create-submit-row>div{display:grid;gap:4px}
+.create-submit-row b{font-size:13px;color:#EAF2F9}
+.create-submit-row small{font-size:10px;color:#849BB1}
+.create-submit-row .btn{min-width:210px;min-height:46px}
+/* RELATÓRIOS: visão analítica e hierarquia */
+.report-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 30px;margin:0 0 20px;border:1px solid #31516F;border-radius:15px;background:linear-gradient(110deg,#172F47,#102135 75%,#1A3B56)}
+.report-hero>div:first-child>span{font-size:9px;letter-spacing:.16em;color:#83B9DF;font-weight:800}
+.report-hero h1{font-size:27px;margin:7px 0;color:#F2F7FC}
+.report-hero p{font-size:12px;color:#A2B7CA;margin:0;max-width:570px;line-height:1.6}
+.report-hero-mark{width:86px;height:86px;flex:none;border:1px solid #47749A;border-radius:13px;display:grid;place-content:center;text-align:center;color:#9BC9EA;font-size:10px;letter-spacing:.13em;background:rgba(61,126,174,.12)}
+.report-hero-mark b{font-size:25px;color:#E6F3FC}
+#r-box{padding:20px}
+.report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.report-kpis>div{display:grid;gap:6px;padding:14px;border:1px solid #2C4560;border-radius:10px;background:#14283D}
+.report-kpis span{font-size:9px;letter-spacing:.1em;color:#86ACCC;font-weight:800}
+.report-kpis strong{font-size:25px;color:#F0F6FB;font-variant-numeric:tabular-nums}
+.report-kpis small{font-size:10px;color:#839BB1}
+.report-data-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:18px;border-radius:8px;background:#1A3047}
+.report-data-heading b{font-size:10px;letter-spacing:.13em;color:#B6D3E9}
+.report-data-heading span{font-size:10px;color:#8FA7BC}
+.report-subheading{display:flex;align-items:center;gap:11px;margin:18px 0 10px}
+.report-subheading>span{width:27px;height:27px;border-radius:7px;background:#244A69;color:#A9D5F4;display:grid;place-items:center;font-size:10px;font-weight:800}
+.report-subheading>div{display:grid;gap:3px}
+.report-subheading b{font-size:13px;color:#E8F1F8}
+.report-subheading small{font-size:10px;color:#839BB1}
+.report-subheading-gap{margin-top:28px}
+#r-box table{width:100%;min-width:580px;border-collapse:separate;border-spacing:0}
+#r-box th{background:#1A3047;color:#A9C8E2;padding:12px;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+#r-box td{padding:11px 12px;font-size:11px;border-bottom:1px solid #293E55}
+#r-box .report-loading{padding:35px;text-align:center;color:#A7BCD0}
+.report-loading-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#70B5E3;margin-right:10px;box-shadow:0 0 0 5px rgba(112,181,227,.12)}
+#r-box>h3{font-size:14px;color:#E7F0F7}
+#r-box>div[style*="height:12px"]{border-radius:6px}
+/* MOBILE: telas com layout próprio */
+@media(max-width:900px){
+ .create-workspace{grid-template-columns:1fr;grid-template-areas:"intro" "step1" "fields" "step2" "previewtitle" "preview" "error" "submit";padding:18px}
+ .create-preview-heading{margin-top:18px}
+ .create-workspace>.preview-wrap{min-height:200px}
+ .report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .sheet-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .sheet-summary-item{padding:12px}
+ .sheet-summary-item strong{font-size:23px}
+ .sheet-toolbar-heading,.sheet-bulk-heading{align-items:flex-start}
+ .sheet-table-caption{align-items:flex-start;flex-direction:column;gap:4px}
+ .create-workspace{padding:14px}
+ .create-workspace>.form-grid{grid-template-columns:1fr}
+ .create-workspace>.form-grid .field:nth-child(6){grid-column:auto}
+ .create-submit-row{align-items:stretch;flex-direction:column}
+ .create-submit-row .btn{width:100%}
+ .report-hero{padding:20px 17px}
+ .report-hero h1{font-size:22px}
+ .report-hero-mark{width:62px;height:62px;font-size:8px}
+ .report-hero-mark b{font-size:19px}
+ .report-kpis{gap:8px}
+ .report-kpis>div{padding:11px}
+ .report-kpis strong{font-size:21px}
+ .report-data-heading{align-items:flex-start;flex-direction:column}
+ #r-box{padding:13px}
+}
 </style>
 </body>
 </html>
