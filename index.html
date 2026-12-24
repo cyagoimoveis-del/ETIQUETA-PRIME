@@ -1042,6 +1042,7 @@ tbody tr:hover{background:#242C29!important}
 </div>
 <div id="scan" class="scan"><div id="scan-box" class="scan-box"><video id="scan-video" playsinline muted></video><div class="scan-line"></div></div><div id="scan-st" class="scan-st"></div><button class="btn btn-accent" id="scan-close">Fechar</button></div>
 <div id="app">
+  <div id="mobile-overlay" aria-hidden="true"></div>
   <nav class="sidebar" id="sidebar">
     <div class="brand"><div class="ind-brand-tag">INDUSTRIAL OPERATIONS</div><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
     <div class="ind-nav-label">OPERAÇÃO</div>
@@ -1068,6 +1069,13 @@ tbody tr:hover{background:#242C29!important}
   </nav>
   <main id="main"></main>
   <button type="button" id="fab-scan" class="fab-scan">Ler código</button>
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-mobile-view="dashboard"><span class="mbn-icon">⌂</span><small>Início</small></button>
+    <button type="button" data-mobile-view="criar"><span class="mbn-icon">＋</span><small>Criar</small></button>
+    <button type="button" data-mobile-view="planilha"><span class="mbn-icon">▤</span><small>Planilha</small></button>
+    <button type="button" data-mobile-view="scanner"><span class="mbn-icon">▥</span><small>Scanner</small></button>
+    <button type="button" data-mobile-action="menu"><span class="mbn-icon">☰</span><small>Mais</small></button>
+  </nav>
 </div>
 <div id="modal-root"></div>
 <div class="toast" id="toast"></div>
@@ -1351,8 +1359,11 @@ function locBadge(l){
 }
 function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-function setView(v){ try{ if(view==='scanner'&&v!=='scanner'&&typeof scanStream!=='undefined'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
+function setView(v){ try{ if(view==='scanner'&&v!=='scanner'&&typeof scanStream!=='undefined'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.querySelectorAll('[data-mobile-view]').forEach(b=>b.classList.toggle('active',b.dataset.mobileView===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); document.getElementById('mobile-overlay')?.classList.remove('show'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
+document.querySelectorAll('[data-mobile-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.mobileView)));
+document.querySelector('[data-mobile-action="menu"]')?.addEventListener('click',()=>{document.getElementById('sidebar')?.classList.add('open');document.getElementById('mobile-overlay')?.classList.add('show');});
+document.getElementById('mobile-overlay')?.addEventListener('click',()=>{document.getElementById('sidebar')?.classList.remove('open');document.getElementById('mobile-overlay')?.classList.remove('show');});
 
 function confirmModal(title, msg, onYes){
   const root=document.getElementById('modal-root');
@@ -1380,7 +1391,7 @@ function renderView(){
 function mobileBar(title){
   return `<div class="hamburger"><button class="btn btn-ghost btn-sm" id="ham-btn">☰</button><strong>${esc(title)}</strong></div>`;
 }
-function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>document.getElementById('sidebar').classList.add('open'); }
+function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>{document.getElementById('sidebar').classList.add('open');document.getElementById('mobile-overlay')?.classList.add('show');}; }
 
 let selP=new Set();
 function grafico(){
@@ -2669,6 +2680,35 @@ input::placeholder,textarea::placeholder{color:#73869D}
 .scanner-camera-frame video{transform:translateZ(0);backface-visibility:hidden}
 .scanner-camera-frame:not(.lendo) .scan-line{display:none}
 .scanner-camera-frame .scanner-target{will-change:auto}
+</style>
+<style id="mobile-native-app-layout">
+@media screen and (max-width:860px){
+ html,body{width:100%;height:100%;height:100dvh;min-height:100%;overflow:hidden;overscroll-behavior:none}
+ body{padding:0!important;margin:0}
+ #app{display:block!important;width:100%;height:100%;height:100dvh;min-height:0!important;overflow:hidden;position:relative;padding:0!important}
+ #main{display:block;width:100%;height:100%;height:100dvh;max-width:none!important;min-width:0;padding:0 14px calc(84px + env(safe-area-inset-bottom,0px))!important;margin:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+ .sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;height:100dvh!important;max-height:100dvh;width:min(84vw,310px)!important;z-index:100;transform:translateX(-105%);transition:transform .24s ease;box-shadow:12px 0 38px rgba(0,0,0,.32)!important;padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px))!important}
+ .sidebar.open{left:0!important;transform:translateX(0)}
+ #mobile-overlay{display:block;position:fixed;inset:0;background:rgba(2,8,20,.62);z-index:99;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+ #mobile-overlay.show{opacity:1;visibility:visible}
+ .hamburger{position:sticky!important;top:0!important;margin:0 -14px 12px!important;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px!important;border:0!important;border-bottom:1px solid rgba(135,165,215,.14)!important;border-radius:0!important;background:rgba(10,20,38,.96)!important;backdrop-filter:blur(16px);z-index:25;min-height:58px}
+ .hamburger strong{font-size:14px;letter-spacing:.01em}
+ .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(66px + env(safe-area-inset-bottom,0px));padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(10,19,34,.97);border-top:1px solid rgba(135,165,215,.2);backdrop-filter:blur(18px);box-shadow:0 -8px 28px rgba(0,0,0,.22)}
+ .mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;border:0;border-radius:10px;background:transparent;color:#8FA5BF;font:inherit;padding:3px 1px}
+ .mobile-bottom-nav button.active{color:#D8EBFF;background:rgba(52,120,246,.16)}
+ .mobile-bottom-nav .mbn-icon{font-size:22px;line-height:24px;font-weight:600}
+ .mobile-bottom-nav small{font-size:9px;line-height:12px;font-weight:650;letter-spacing:.01em}
+ .fab-scan{display:none!important}
+ .etai-fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+ .etai-panel{bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}
+ .hd{padding-top:8px}
+ main{max-width:none!important}
+}
+@media screen and (max-width:560px){
+ #main{padding-left:12px!important;padding-right:12px!important}
+ .hamburger{margin-left:-12px!important;margin-right:-12px!important;padding-left:12px!important;padding-right:12px!important}
+ .mobile-bottom-nav .mbn-icon{font-size:21px}
+}
 </style>
 </body>
 </html>
