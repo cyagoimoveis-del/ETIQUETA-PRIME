@@ -1010,6 +1010,36 @@ tbody tr:hover{background:#242C29!important}
 /* END INDUSTRIAL CONTROL REDESIGN */
 
 </style>
+
+<style id="mobile-safe-polish">
+/* Ajustes seguros para telas pequenas: sem alterar navegação ou dados. */
+@media screen and (max-width:860px){
+  html,body{max-width:100%;overflow-x:hidden}
+  #app{min-width:0;width:100%;max-width:100%;overflow-x:clip}
+  #main,main{min-width:0;width:100%;max-width:100%;overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+  .sidebar{height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+  .sidebar.open{left:0}
+  .hamburger{top:calc(env(safe-area-inset-top,0px) + 6px)!important;min-height:44px;gap:10px}
+  .hamburger #ham-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  #main .panel,#main .filters,#main .hd{min-width:0;max-width:100%}
+  #main .panel{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #main table{max-width:100%}
+  #main input:not([type=checkbox]):not([type=radio]),#main select,#main textarea{max-width:100%;min-width:0}
+  #main img,#main video,#main canvas{max-width:100%}
+  #fab-scan{bottom:calc(14px + env(safe-area-inset-bottom,0px));right:14px;min-height:48px}
+}
+@media screen and (max-width:560px){
+  #main{padding-left:12px!important;padding-right:12px!important}
+  #main .hd{flex-wrap:wrap}
+  #main .hd>div{min-width:0;max-width:100%}
+  #main .filters{gap:8px}
+  #main .filters>*{min-width:0}
+  #main .btn{min-height:44px}
+  #main .row-actions{gap:7px}
+  #main .row-actions .btn{min-height:40px}
+  .scanner-camera-frame{max-width:100%}
+}
+</style>
 </head>
 <body>
 <div id="auth" class="auth">
