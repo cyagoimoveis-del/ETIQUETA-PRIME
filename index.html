@@ -639,6 +639,44 @@ tbody tr:hover{background:#F7F9FD}
 @media(max-width:650px){.model-workspace{grid-template-columns:1fr}.model-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.model-tools>strong,.model-tip{grid-column:1/-1}.model-tools>button,.model-upload{margin:0}.model-stage{min-height:380px}.model-canvas-wrap{min-height:280px;padding:16px 2px}.model-actions>*{flex:1 1 auto}.model-actions select{max-width:none;width:100%}}
 /* ===== FIM EDITOR VISUAL ===== */
 
+
+/* ===== MOTION PACK: INTERACOES E MICROANIMACOES ===== */
+:root{--motion-fast:180ms;--motion-med:420ms;--motion-slow:750ms}
+body{isolation:isolate}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;opacity:.16;background:radial-gradient(ellipse at 18% 18%,rgba(35,112,255,.28),transparent 36%),radial-gradient(ellipse at 82% 72%,rgba(0,210,255,.16),transparent 34%);animation:ep-ambient 18s ease-in-out infinite alternate}
+main{animation:ep-content-enter .65s cubic-bezier(.2,.75,.25,1) both}
+main .hd{animation:ep-slide-in .55s .04s both}
+main .filters{animation:ep-slide-in .55s .1s both}
+main .card,main .panel,main .stat,main .dashboard-card{animation:ep-rise-in .58s cubic-bezier(.2,.7,.25,1) both;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+main .card:nth-of-type(2),main .panel:nth-of-type(2){animation-delay:.06s}
+main .card:nth-of-type(3),main .panel:nth-of-type(3){animation-delay:.12s}
+main .card:nth-of-type(4),main .panel:nth-of-type(4){animation-delay:.18s}
+button,.btn,.nav button,a.btn,.model-tools>button,.model-upload{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,filter .22s ease,border-color .22s ease}
+button:hover,.btn:hover,.nav button:hover,.model-tools>button:hover{filter:brightness(1.09);box-shadow:0 7px 20px rgba(35,112,255,.16)}
+button:active,.btn:active,.nav button:active{transform:scale(.97)}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(53,130,255,.16)}
+table tbody tr{transition:background .2s ease,transform .2s ease}
+table tbody tr:hover{background:rgba(55,130,255,.075)}
+.modal,.modal-box,.auth-box{animation:ep-modal-pop .42s cubic-bezier(.18,.8,.25,1) both}
+.toast{animation:ep-toast-in .35s cubic-bezier(.2,.8,.2,1) both}
+#sidebar,.sidebar,.nav{transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease}
+.model-stage{animation:ep-soft-glow 6s ease-in-out infinite alternate}
+.model-tools>button span{transition:transform .25s ease,background .25s ease}
+.model-tools>button:hover span{transform:rotate(-8deg) scale(1.12)}
+#etai-panel,.etai-panel{transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes ep-ambient{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.05)}}
+@keyframes ep-content-enter{from{opacity:0;filter:blur(3px);transform:translateY(9px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes ep-slide-in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ep-rise-in{from{opacity:0;transform:translateY(17px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ep-modal-pop{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ep-toast-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ep-soft-glow{from{box-shadow:0 8px 25px rgba(0,0,0,.12)}to{box-shadow:0 12px 35px rgba(36,115,255,.17)}}
+@media(hover:hover){main .card:hover,main .panel:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(0,0,0,.2)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body::before{display:none}}
+@media print{body::before{display:none!important}main,main *{animation:none!important;transition:none!important;filter:none!important}}
+/* ===== FIM MOTION PACK ===== */
+
 </style>
 </head>
 <body>
