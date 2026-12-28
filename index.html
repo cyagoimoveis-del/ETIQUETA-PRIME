@@ -1910,6 +1910,9 @@ function renderDashboard(m){
   const pct=total?Math.round(impressas*100/total):0;
   const recentes=[...labels].sort((a,b)=>new Date(b.criadoEm)-new Date(a.criadoEm)).slice(0,7);
   const pendentes=labels.filter(l=>l.status!=='impressa').slice(0,5);
+  const rankingFornecedores=fornecedores().map(nome=>({nome,total:labels.filter(l=>(l.fornecedor||'').trim()===nome).length})).sort((a,b)=>b.total-a.total).slice(0,5);
+  const maxFornecedor=Math.max(1,...rankingFornecedores.map(x=>x.total));
+  const porLocal=[{id:'1',nome:locLabel('1')||'Andar de baixo'},{id:'2',nome:locLabel('2')||'Andar de cima'},{id:'__none__',nome:'Sem localização'}].map(x=>({...x,total:labels.filter(l=>x.id==='__none__'?!(l.localizacao==='1'||l.localizacao==='2'):l.localizacao===x.id).length}));
   m.innerHTML=mobileBar('Painel')+`
   <section class="dash-welcome">
     <div class="dash-welcome-main"><span class="dash-eyebrow"><i></i> PRIME TRUCK CENTER · OPERAÇÃO</span>
@@ -1941,6 +1944,15 @@ function renderDashboard(m){
   <section class="panel dash-table-panel"><div class="dash-panel-head"><div><span>ACOMPANHAMENTO</span><h3>Etiquetas que aguardam impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Ver fila completa →</button></div>
     ${pendentes.length?`<div class="dash-table-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Fornecedor</th><th>Localização</th><th>Situação</th></tr></thead><tbody>${pendentes.map(l=>`<tr><td><strong>${esc(l.nome)}</strong></td><td><code>${esc(l.codigo)}</code></td><td>${esc(l.fornecedor||'—')}</td><td>${esc(locLabel(l.localizacao)||'—')}</td><td><span class="badge aguardando">Aguardando</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="dash-empty">Tudo em dia! Não há etiquetas aguardando impressão.</div>'}
   </section>
+  <section class="dash-insights dash-deep-insights">
+    <div class="panel"><div class="dash-panel-head"><div><span>FORNECEDORES</span><h3>Mais cadastrados</h3></div><small>TOP 5</small></div>
+      ${rankingFornecedores.length?rankingFornecedores.map(f=>`<button type="button" class="dash-ranking-row" data-supplier="${esc(f.nome)}" style="display:block;width:100%;border:0;background:transparent;text-align:left;padding:9px 0;cursor:pointer;color:inherit"><span style="display:flex;justify-content:space-between;gap:12px;font-size:13px"><b>${esc(f.nome)}</b><strong>${f.total}</strong></span><span style="display:block;height:7px;background:var(--line,#e5e7eb);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f.total/maxFornecedor*100)}%;background:var(--accent);border-radius:8px"></i></span></button>`).join(''):'<div class="dash-empty">Ainda não há fornecedores cadastrados.</div>'}
+      <small style="display:block;margin-top:8px;color:var(--muted)">Clique em um fornecedor para filtrar a planilha.</small>
+    </div>
+    <div class="panel"><div class="dash-panel-head"><div><span>ARMAZENAMENTO</span><h3>Produtos por localização</h3></div><small>${total} REGISTROS</small></div>
+      ${porLocal.map(x=>`<button type="button" class="dash-location-row" data-location="${x.id}" style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:15px 2px;border:0;border-bottom:1px solid var(--line,#e5e7eb);background:transparent;color:inherit;text-align:left;cursor:pointer"><span><b>${esc(x.nome)}</b><small style="display:block;color:var(--muted);margin-top:4px">Ver produtos nesta localização</small></span><strong style="font-size:20px">${x.total} <small style="font-size:11px;color:var(--muted)">etiquetas</small></strong></button>`).join('')}
+    </div>
+  </section>
   <section class="dash-bottom-grid">
     <div class="panel"><div class="dash-panel-head"><div><span>HISTÓRICO RECENTE</span><h3>Últimas etiquetas criadas</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Histórico →</button></div>
       ${recentes.length?`<div class="dash-recent-list">${recentes.map(l=>`<div class="dash-recent-item"><i>${l.status==='impressa'?'✓':'＋'}</i><div><strong>${esc(l.nome)}</strong><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="badge ${l.status}">${stLabel(l)}</span></div>`).join('')}</div>`:'<div class="dash-empty">Nenhuma etiqueta cadastrada ainda.</div>'}
@@ -1964,6 +1976,8 @@ function renderDashboard(m){
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
   m.querySelector('#d-history').onclick=()=>setView('historico');
   m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
+  m.querySelectorAll('[data-supplier]').forEach(c=>c.onclick=()=>{search='';fornFilter=c.dataset.supplier;locFilter='';stFilter='';setView('planilha');});
+  m.querySelectorAll('[data-location]').forEach(c=>c.onclick=()=>{search='';fornFilter='';locFilter=c.dataset.location;stFilter='';setView('planilha');});
   m.querySelectorAll('.dash-kpi').forEach(c=>c.onclick=()=>{search='';fornFilter='';locFilter='';showAllPrint=true;stFilter=c.dataset.f==='todas'?'':c.dataset.f;setView('planilha');});
 }
 function renderCriar(m){
