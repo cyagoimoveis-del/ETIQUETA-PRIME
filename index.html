@@ -1634,12 +1634,13 @@ function mobileBar(title){
 function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>document.getElementById('sidebar').classList.add('open'); }
 
 let selP=new Set();
-function grafico(){
-  const dias=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-6+i); return d; });
-  const n=dias.map(d=>labels.filter(l=>new Date(l.criadoEm).toDateString()===d.toDateString()).length), max=Math.max(1,...n);
+function grafico(periodo=7){
+  const dias=[...Array(periodo)].map((_,i)=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-periodo+1+i); return d; });
+  const n=dias.map(d=>labels.filter(l=>{const x=new Date(l.criadoEm);return !isNaN(x)&&x.toDateString()===d.toDateString();}).length), max=Math.max(1,...n);
   const imp=labels.filter(l=>l.status==='impressa').length, pct=labels.length?Math.round(imp*100/labels.length):0;
-  return `<div class="panel"><h3 style="margin-top:0">Criadas nos últimos 7 dias</h3><div style="display:flex;gap:8px;align-items:flex-end;height:120px">${n.map((v,i)=>`<div style="flex:1;text-align:center;font-size:12px">${v}<div style="height:${v*80/max}px;background:var(--accent);border-radius:4px 4px 0 0"></div>${dias[i].getDate()}/${dias[i].getMonth()+1}</div>`).join('')}</div>
-  <p style="margin-bottom:4px">${pct}% já impressas</p><progress value="${pct}" max="100" style="width:100%"></progress></div>`;
+  const largura=periodo===7?'flex:1;':'width:calc(100% / '+periodo+');flex:none;';
+  return `<div class="dash-chart-bars" style="display:flex;gap:5px;align-items:flex-end;height:132px;overflow:hidden">${n.map((v,i)=>`<div style="${largura}min-width:0;text-align:center;font-size:10px">${v}<div title="${v} etiqueta(s)" style="height:${Math.max(v?4:2,v*88/max)}px;background:var(--accent);border-radius:4px 4px 0 0;margin:3px auto 5px;width:78%;opacity:${v?1:.28}"></div><span>${periodo===7?dias[i].getDate()+'/'+(dias[i].getMonth()+1):dias[i].getDate()}</span></div>`).join('')}</div>
+  <p style="margin:12px 0 4px">${pct}% das etiquetas já impressas no total</p><progress value="${pct}" max="100" style="width:100%"></progress>`;
 }
 
 async function renderHistorico(m){
@@ -1935,7 +1936,7 @@ function renderDashboard(m){
       <div class="dash-progress-track"><i style="width:${pct}%"></i></div><div class="dash-progress-legend"><span><i class="legend-done"></i>${impressas} concluídas</span><span><i class="legend-pending"></i>${aguardando} pendentes</span></div>
       <div class="dash-mini-stats"><div><strong>${criadasHoje}</strong><small>Criadas hoje</small></div><div><strong>${fornecedoresAtivos}</strong><small>Fornecedores</small></div><div><strong>${labels.reduce((n,l)=>n+(Number(l.quantidade)||0),0)}</strong><small>Unidades cadastradas</small></div></div>
     </div>
-    <div class="panel dash-activity"><div class="dash-panel-head"><div><span>PRODUÇÃO</span><h3>Últimos 7 dias</h3></div><small>ETIQUETAS CRIADAS</small></div>${grafico()}</div>
+    <div class="panel dash-activity"><div class="dash-panel-head"><div><span>PRODUÇÃO</span><h3>Etiquetas criadas</h3></div><select id="d-chart-period" aria-label="Período do gráfico" style="max-width:112px"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></div><div id="d-chart-content">${grafico(7)}</div></div>
   </section>
   <section class="panel dash-table-panel"><div class="dash-panel-head"><div><span>ACOMPANHAMENTO</span><h3>Etiquetas que aguardam impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Ver fila completa →</button></div>
     ${pendentes.length?`<div class="dash-table-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Fornecedor</th><th>Localização</th><th>Situação</th></tr></thead><tbody>${pendentes.map(l=>`<tr><td><strong>${esc(l.nome)}</strong></td><td><code>${esc(l.codigo)}</code></td><td>${esc(l.fornecedor||'—')}</td><td>${esc(locLabel(l.localizacao)||'—')}</td><td><span class="badge aguardando">Aguardando</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="dash-empty">Tudo em dia! Não há etiquetas aguardando impressão.</div>'}
@@ -1958,6 +1959,8 @@ function renderDashboard(m){
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
   const quickForm=m.querySelector('#d-quick-search'),quickInput=m.querySelector('#d-quick-query');
   quickForm.onsubmit=e=>{e.preventDefault();search=quickInput.value.trim();fornFilter='';locFilter='';stFilter='';setView('planilha');};
+  const chartPeriod=m.querySelector('#d-chart-period'),chartContent=m.querySelector('#d-chart-content');
+  chartPeriod.onchange=()=>{chartContent.innerHTML=grafico(Number(chartPeriod.value)||7);};
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
   m.querySelector('#d-history').onclick=()=>setView('historico');
   m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
