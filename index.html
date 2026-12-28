@@ -1341,6 +1341,7 @@ let locFilter='';    // '' = todas | '1' | '2' | '__none__' = sem andar definido
 function fornecedores(){ return [...new Set(labels.map(l=>(l.fornecedor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 let printSel=new Set();
 let printCfg={cols:3,rows:9,gap:4,margin:10};
+try{const pc=JSON.parse(localStorage.getItem('ep-print-config')||'null');if(pc&&Number(pc.cols)>=2&&Number(pc.cols)<=5&&Number(pc.rows)>=4&&Number(pc.rows)<=14)printCfg={...printCfg,...pc};}catch(e){}
 let printInit=false;
 let showAllPrint=false; try{ showAllPrint=localStorage.getItem('etiquetapro.showprinted')==='1'; }catch(e){}
 function setShowAll(v){ showAllPrint=v; try{ localStorage.setItem('etiquetapro.showprinted',v?'1':'0'); }catch(e){} }
@@ -2200,9 +2201,13 @@ function rowHtml(l){
   return `<tr data-id="${l.id}"><td><input type="checkbox" class="p-chk" data-id="${l.id}" ${selP.has(l.id)?'checked':''}></td><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td class="c-loc">${locBadge(l)}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
   <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${stLabel(l)}</span></td>
   <td>${fmtDate(l.criadoEm)}</td>
-  <td class="row-actions"><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button>${isAdmin()?`<button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button>`:''}</td></tr>`;
+  <td class="row-actions"><button class="btn btn-ghost btn-sm" data-print-one="${l.id}" title="Enviar para reimpressão">Reimprimir</button><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button>${isAdmin()?`<button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button>`:''}</td></tr>`;
 }
 function wireRows(m){
+  m.querySelectorAll('[data-print-one]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.printOne; if(!labels.some(l=>String(l.id)===String(id))){toast('Etiqueta não encontrada.');return;}
+    printSel.add(id);setShowAll(true);setView('imprimir');
+  });
   m.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{
     const l=labels.find(x=>x.id===b.dataset.toggle); l.status = l.status==='impressa'?'aguardando':'impressa'; save(); renderPlanilha(m);
   });
@@ -2470,7 +2475,7 @@ function renderImprimir(m){
   m.querySelector('#i-all-status').onchange=(e)=>{setShowAll(e.target.checked); renderImprimir(m);};
   m.querySelector('#i-selall').onchange=(e)=>{ pool.forEach(l=> e.target.checked? printSel.add(l.id): printSel.delete(l.id)); renderImprimir(m); };
   m.querySelectorAll('.i-chk').forEach(c=>c.onchange=()=>{ c.checked? printSel.add(c.dataset.id): printSel.delete(c.dataset.id); renderPreview(m); });
-  const bind=(id,key,int)=>m.querySelector(id).addEventListener(int?'change':'input',e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ printCfg[key]=v; renderPreview(m); } });
+  const bind=(id,key,int)=>m.querySelector(id).addEventListener(int?'change':'input',e=>{ const v=parseFloat(e.target.value); if(!isNaN(v)){ printCfg[key]=v; try{localStorage.setItem('ep-print-config',JSON.stringify(printCfg));}catch(x){} renderPreview(m); } });
   bind('#cfg-cols','cols',1); bind('#cfg-rows','rows',1); bind('#cfg-gap','gap'); bind('#cfg-margin','margin');
   renderPreview(m);
   m.querySelector('#pv-zoom').oninput=e=>m.querySelector('#pv-area').style.zoom=e.target.value/100;
