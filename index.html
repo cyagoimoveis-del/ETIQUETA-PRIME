@@ -710,29 +710,41 @@ table tbody tr:hover{background:rgba(55,130,255,.075)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body::before{display:none}}
 @media print{body::before{display:none!important}main,main *{animation:none!important;transition:none!important;filter:none!important}}
 
-/* ===== SIDEBAR AUTO-RECOLHÍVEL COM EXPANSÃO AO PASSAR O MOUSE ===== */
+
+/* ===== CORREÇÃO SIDEBAR RECOLHÍVEL ===== */
 @media (min-width:861px) and (hover:hover){
- #app{--sidebar-mini:72px}
  #sidebar.sidebar{
-  box-sizing:border-box!important;width:var(--sbw)!important;min-width:var(--sbw)!important;
-  flex:0 0 var(--sidebar-mini)!important;margin-right:calc(var(--sidebar-mini) - var(--sbw))!important;
-  clip-path:inset(0 calc(var(--sbw) - var(--sidebar-mini)) 0 0)!important;
-  z-index:1000!important;transition:clip-path .22s ease,box-shadow .22s ease!important;
-  box-shadow:inset -6px 0 0 var(--red)!important;
+  position:fixed!important;left:0!important;top:0!important;
+  width:72px!important;min-width:72px!important;max-width:72px!important;
+  height:100vh!important;height:100dvh!important;
+  margin:0!important;flex:none!important;box-sizing:border-box!important;
+  clip-path:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  z-index:1200!important;
+  transition:width .22s ease,max-width .22s ease,box-shadow .22s ease!important;
+  box-shadow:inset -4px 0 0 var(--red)!important;
  }
  #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{
-  clip-path:inset(0)!important;box-shadow:12px 0 32px rgba(0,0,0,.28),inset -6px 0 0 var(--red)!important;
+  width:var(--sbw)!important;min-width:var(--sbw)!important;max-width:var(--sbw)!important;
+  clip-path:none!important;box-shadow:12px 0 32px rgba(0,0,0,.28),inset -4px 0 0 var(--red)!important;
  }
+ #app>main,#app> #main, #app main{margin-left:72px!important;width:calc(100% - 72px)!important;max-width:none!important}
  #sidebar .brand{height:54px;min-height:54px;margin:4px 0 14px;padding:0 0 10px;overflow:hidden;justify-content:center}
  #sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub{display:none!important}
- #sidebar .brand .logo{font-size:25px;min-width:var(--sbw)}
+ #sidebar .brand .logo{font-size:25px;min-width:72px}
  #sidebar .ind-nav-label{opacity:0;white-space:nowrap}
- #sidebar .nav-item{width:calc(var(--sbw) - 28px);min-width:calc(var(--sbw) - 28px);white-space:nowrap;overflow:hidden}
- #sidebar .nav-item svg{margin-right:9px!important}
- #sidebar .sidebar-foot{min-width:calc(var(--sbw) - 28px)}
+ #sidebar .nav-item{width:100%!important;min-width:0!important;box-sizing:border-box!important;white-space:nowrap;overflow:hidden;padding:10px 12px!important;gap:10px!important}
+ #sidebar .nav-item svg{width:18px!important;height:18px!important;min-width:18px!important;margin:0 9px 0 0!important;flex:0 0 18px!important}
+ #sidebar .sidebar-foot{min-width:0!important}
+ #sidebar.sidebar:hover .brand{height:auto;min-height:0;margin:6px 4px 20px;padding-bottom:16px}
+ #sidebar.sidebar:hover .brand .ind-brand-tag,#sidebar.sidebar:hover .brand .brand-sub{display:block!important}
+ #sidebar.sidebar:hover .brand .logo{font-size:36px;min-width:0}
+ #sidebar.sidebar:hover .ind-nav-label{opacity:1}
 }
 @media (max-width:860px){
- #sidebar.sidebar{clip-path:none!important;margin-right:0!important}
+ #sidebar.sidebar{position:sticky!important;clip-path:none!important;margin-right:0!important;width:var(--sbw)!important;min-width:0!important;max-width:none!important}
+ #app>main,#app> #main,#app main{margin-left:0!important;width:auto!important}
+}
+
 }
 
 /* ===== FIM MOTION PACK ===== */
