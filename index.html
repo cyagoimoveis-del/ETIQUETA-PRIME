@@ -2302,7 +2302,7 @@ function rowHtml(l){
   return `<tr data-id="${l.id}"><td><input type="checkbox" class="p-chk" data-id="${l.id}" ${selP.has(l.id)?'checked':''}></td><td class="c-nome">${esc(l.nome)}</td><td class="c-forn">${l.fornecedor? `<span class="forn-tag">${esc(l.fornecedor)}</span>` : '<span style="color:var(--muted)">—</span>'}</td><td class="c-loc">${locBadge(l)}</td><td>${esc(l.codigo)}</td><td class="c-qtd">${l.quantidade}</td>
   <td><span class="badge ${l.status}" data-toggle="${l.id}" style="cursor:pointer" title="Clique para alternar">${stLabel(l)}</span></td>
   <td>${fmtDate(l.criadoEm)}</td>
-  <td class="row-actions"><button class="btn btn-ghost btn-sm" data-print-one="${l.id}" title="Enviar para reimpressão">Reimprimir</button><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button>${isAdmin()?`<button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button>`:''}</td></tr>`;
+  <td class="row-actions"><button class="btn btn-ghost btn-sm" data-print-one="${l.id}" title="Enviar para reimpressão">Reimprimir</button><button class="btn btn-ghost btn-sm" data-edit="${l.id}">Editar</button><button class="btn btn-ghost btn-sm" data-dup="${l.id}">Duplicar</button><button class="btn btn-danger btn-sm" data-del="${l.id}">Excluir</button></td></tr>`;
 }
 function wireRows(m){
   m.querySelectorAll('[data-print-one]').forEach(b=>b.onclick=()=>{
