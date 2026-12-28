@@ -2972,5 +2972,73 @@ input::placeholder,textarea::placeholder{color:#73869D}
 @media(max-width:560px){.dash-quick-search{gap:6px;padding:6px 7px 6px 10px}.dash-quick-search input{font-size:11px}.dash-quick-search button{padding:10px;font-size:11px}.dash-search-hint{font-size:7px;line-height:1.5}}
 </style>
 
+
+<style id="ep-create-redesign">
+/* Nova tela de cadastro — hierarquia visual renovada */
+#main .create-workspace{
+ display:grid!important;
+ grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr)!important;
+ grid-template-areas:"intro intro" "step1 previewtitle" "fields preview" "error preview" "submit submit"!important;
+ gap:0 28px!important;
+ max-width:1180px!important;
+ padding:clamp(18px,3vw,34px)!important;
+ border:1px solid #29435D!important;
+ border-radius:18px!important;
+ background:linear-gradient(145deg,#14263A 0%,#101D2D 70%,#132A40 100%)!important;
+ box-shadow:0 22px 55px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+#main .create-intro{padding:0 0 22px!important;margin:0 0 22px!important;border-bottom:1px solid rgba(129,170,207,.2)!important}
+#main .create-intro>span{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid rgba(104,174,225,.25);border-radius:30px;background:rgba(57,125,180,.12);font-size:9px!important;letter-spacing:.16em!important;color:#9BCDF0!important}
+#main .create-intro>span:before{content:"";width:6px;height:6px;border-radius:50%;background:#69C6A1;box-shadow:0 0 10px #69C6A1}
+#main .create-intro h2{font-size:clamp(23px,3vw,29px)!important;letter-spacing:-.035em;margin:12px 0 7px!important;color:#F5F9FD!important}
+#main .create-intro p{font-size:12px!important;color:#9CB0C4!important;max-width:620px}
+#main .create-section-label{align-self:end;margin:0 0 13px!important}
+#main .create-section-label b{width:30px!important;height:30px!important;border-radius:9px!important;background:linear-gradient(145deg,#347DB7,#214C76)!important;color:#F1F8FF!important;box-shadow:0 5px 14px rgba(25,92,151,.22)}
+#main .create-section-label span{font-size:10px!important;letter-spacing:.14em!important;color:#B9D7EF!important}
+#main .create-location-title{display:none!important}
+#main .create-workspace>.form-grid{grid-area:fields!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start;gap:13px!important}
+#main .create-workspace>.form-grid .field{min-width:0;padding:14px!important;border:1px solid #2C4660!important;border-radius:12px!important;background:linear-gradient(145deg,#172D43,#14263A)!important;transition:border-color .2s,background .2s,transform .2s}
+#main .create-workspace>.form-grid .field:focus-within{border-color:#5797C9!important;background:#19334D!important;transform:translateY(-1px)}
+#main .create-workspace>.form-grid .field label{font-size:11px!important;font-weight:750!important;letter-spacing:.025em;color:#C2D3E2!important;margin-bottom:8px!important}
+#main .create-workspace>.form-grid .field input{min-height:46px!important;border:1px solid #354E67!important;border-radius:8px!important;background:#0D1B2A!important;color:#F4F8FC!important;padding:11px 12px!important;font-size:13px!important}
+#main .create-workspace>.form-grid .field input::placeholder{color:#71879C!important;font-size:11px}
+#main .create-workspace>.form-grid .field input:focus{border-color:#68A9DA!important;box-shadow:0 0 0 3px rgba(75,151,211,.13)!important}
+#main .create-workspace>.form-grid .create-location-field{display:block!important;grid-column:1/-1!important}
+#main .create-workspace>.form-grid .loc-picker{display:flex;gap:10px;flex-wrap:wrap}
+#main .create-workspace>.form-grid .loc-opt{flex:1;min-width:130px;min-height:44px;border:1px solid #36516B!important;border-radius:9px!important;background:#102238!important;color:#D5E4F1!important;font-weight:700;transition:.2s}
+#main .create-workspace>.form-grid .loc-opt:hover{border-color:#6AA9D5!important;transform:translateY(-1px)}
+#main .create-workspace>.form-grid .loc-opt.sel{border-color:#65A9D8!important;background:linear-gradient(135deg,#1D527C,#173B5B)!important;box-shadow:0 0 0 2px rgba(89,160,214,.13)}
+#main .create-preview-heading{align-self:end;margin:0 0 13px!important}
+#main .create-preview-heading b{font-size:10px!important;letter-spacing:.14em;color:#B9D7EF!important}
+#main .create-preview-heading small{font-size:10px;color:#8FA8BE!important}
+#main .create-preview-heading>span{padding:6px 9px;border:1px solid rgba(103,203,157,.25);border-radius:20px;background:rgba(48,151,108,.1);font-size:8px!important;color:#82D9B1!important}
+#main .create-workspace>.preview-wrap{grid-area:preview!important;min-height:330px!important;align-self:stretch!important;padding:48px 18px 24px!important;border:1px solid #34516D!important;border-radius:14px!important;background:radial-gradient(ellipse at 50% 42%,rgba(64,126,177,.2),transparent 65%),linear-gradient(145deg,#0B1725,#142A40)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+#main .create-workspace>.preview-wrap:before{top:16px!important;left:18px!important;color:#88A8C4!important}
+#main .create-workspace>.preview-wrap .label-card{width:min(100%,430px)!important;max-width:100%!important;transform:none!important;filter:drop-shadow(0 16px 25px rgba(0,0,0,.3))}
+#main .create-workspace>#f-err{grid-area:error!important;align-self:start;min-height:24px;padding-top:8px;font-size:12px!important}
+#main .create-submit-row{grid-area:submit!important;margin-top:24px!important;padding-top:20px!important;border-top:1px solid rgba(129,170,207,.2)!important}
+#main .create-submit-row>div{gap:5px}
+#main .create-submit-row b{font-size:14px!important;color:#F0F6FC!important}
+#main .create-submit-row small{font-size:10px!important;line-height:1.5;color:#91A8BD!important}
+#main .create-submit-row .btn{min-width:230px!important;min-height:50px!important;border-radius:10px!important;font-size:13px!important;font-weight:800!important;letter-spacing:.01em;box-shadow:0 8px 20px rgba(27,102,174,.25)}
+#main .create-submit-row .btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(27,102,174,.34)}
+@media(max-width:900px){
+ #main .create-workspace{grid-template-columns:1fr!important;grid-template-areas:"intro" "step1" "fields" "previewtitle" "preview" "error" "submit"!important;gap:0!important;padding:20px!important}
+ #main .create-workspace>.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #main .create-workspace>.preview-wrap{min-height:260px!important;margin-top:0!important}
+ #main .create-submit-row{align-items:stretch!important;flex-direction:column!important}
+ #main .create-submit-row .btn{width:100%!important}
+}
+@media(max-width:560px){
+ #main .create-workspace{padding:15px!important;border-radius:13px!important}
+ #main .create-workspace>.form-grid{grid-template-columns:1fr!important;gap:10px!important}
+ #main .create-workspace>.form-grid .create-location-field{grid-column:auto!important}
+ #main .create-workspace>.form-grid .field{padding:12px!important}
+ #main .create-workspace>.preview-wrap{min-height:225px!important;padding:42px 8px 16px!important}
+ #main .create-preview-heading{align-items:flex-start!important}
+ #main .create-preview-heading>span{font-size:7px!important}
+}
+</style>
+
 </body>
 </html>
