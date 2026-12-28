@@ -1914,6 +1914,12 @@ function renderDashboard(m){
     <div class="dash-welcome-main"><span class="dash-eyebrow"><i></i> PRIME TRUCK CENTER · OPERAÇÃO</span>
       <h1>Painel de controle</h1><p>Acompanhe a etiquetagem, organize os produtos e prepare suas impressões.</p>
       <div class="dash-actions"><button class="btn btn-accent" id="d-nova">＋ Cadastrar etiqueta</button><button class="btn btn-light" id="d-sheet">Abrir planilha</button></div>
+      <form class="dash-quick-search" id="d-quick-search" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="d-quick-query" type="search" placeholder="Buscar produto, código ou fornecedor..." autocomplete="off" aria-label="Buscar produto, código ou fornecedor">
+        <button type="submit">Buscar <b>→</b></button>
+      </form>
+      <small class="dash-search-hint">PESQUISA RÁPIDA · ENCONTRE UM REGISTRO SEM ABRIR A PLANILHA PRIMEIRO</small>
     </div><div class="dash-mark"><span>PTC</span><b>ETIQUETA<br>PRO</b><small>CONTROLE DE ESTOQUE</small></div>
   </section>
   ${backupBanner()}
@@ -1950,6 +1956,8 @@ function renderDashboard(m){
   const bb=m.querySelector('#d-backup');if(bb)bb.onclick=exportBackup;
   m.querySelector('#d-nova').onclick=()=>setView('criar');
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
+  const quickForm=m.querySelector('#d-quick-search'),quickInput=m.querySelector('#d-quick-query');
+  quickForm.onsubmit=e=>{e.preventDefault();search=quickInput.value.trim();fornFilter='';locFilter='';stFilter='';setView('planilha');};
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
   m.querySelector('#d-history').onclick=()=>setView('historico');
   m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
@@ -2950,6 +2958,18 @@ input::placeholder,textarea::placeholder{color:#73869D}
  #main .loading,#main .skeleton{animation:none!important}
  #main .btn,#ep-bottom-nav .ep-bottom-item{transition:none!important}
 }
+</style>
+
+
+<style id="ep-dashboard-quick-search">
+.dash-quick-search{display:flex;align-items:center;gap:10px;width:min(100%,620px);margin-top:20px;padding:7px 8px 7px 14px;border:1px solid #365675;border-radius:12px;background:rgba(5,18,32,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.dash-quick-search>span{font-size:25px;line-height:1;color:#8DBBE0}
+.dash-quick-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#F1F7FC;font-size:13px;padding:10px 2px}
+.dash-quick-search input::placeholder{color:#829BB2}
+.dash-quick-search button{border:0;border-radius:8px;padding:11px 16px;background:#2869C8;color:#fff;font-weight:750;white-space:nowrap;cursor:pointer}
+.dash-quick-search button b{margin-left:7px}
+.dash-search-hint{display:block;margin-top:8px;color:#7895AF;font-size:8px;letter-spacing:.11em}
+@media(max-width:560px){.dash-quick-search{gap:6px;padding:6px 7px 6px 10px}.dash-quick-search input{font-size:11px}.dash-quick-search button{padding:10px;font-size:11px}.dash-search-hint{font-size:7px;line-height:1.5}}
 </style>
 
 </body>
