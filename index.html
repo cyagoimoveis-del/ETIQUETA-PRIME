@@ -1192,6 +1192,66 @@ tbody tr:hover{background:#242C29!important}
 }
 </style>
 
+
+<style id="ep-motion-max">
+/* Efeitos extras mais perceptíveis, mantendo a interface utilizável */
+@keyframes epAurora{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes epShine{0%{background-position:220% 0}100%{background-position:-220% 0}}
+@keyframes epRise{0%{opacity:0;transform:translateY(22px) scale(.97)}70%{opacity:1;transform:translateY(-2px) scale(1.005)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes epPulseRing{0%{box-shadow:0 0 0 0 rgba(55,125,240,.28)}70%{box-shadow:0 0 0 9px rgba(55,125,240,0)}100%{box-shadow:0 0 0 0 rgba(55,125,240,0)}}
+@keyframes epSlideLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes epWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes epFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* Cabeçalho com brilho em movimento */
+#main .hd{position:relative;isolation:isolate}
+#main .hd:after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:2px;transform-origin:left;background:linear-gradient(90deg,transparent,var(--blue),var(--red),transparent);background-size:200% 100%;animation:epAurora 6s ease infinite;opacity:.65;pointer-events:none}
+
+/* Cartões com reflexo ao passar o mouse */
+#main .panel,#main .card,#main .dash-kpi{position:relative;isolation:isolate}
+@media(hover:hover){
+ #main .panel:hover,#main .card:hover,#main .dash-kpi:hover{background-image:linear-gradient(115deg,transparent 20%,rgba(95,155,255,.075) 48%,transparent 72%);background-size:220% 100%;animation:epShine 1.1s ease}
+ #main .dash-kpi:hover{box-shadow:0 14px 34px rgba(31,75,160,.2),0 0 0 1px rgba(80,140,235,.18)}
+}
+
+/* Menu lateral com deslocamento e indicador animado */
+#sidebar .nav-item{position:relative;overflow:hidden;transition:padding .22s ease,background .22s ease,color .22s ease,transform .22s ease}
+#sidebar .nav-item:before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 5px 5px 0;background:var(--red);transform:scaleY(0);transition:transform .22s ease}
+#sidebar .nav-item.active:before{transform:scaleY(1)}
+@media(hover:hover){#sidebar .nav-item:hover{transform:translateX(5px);padding-left:18px}}
+
+/* Botões com brilho rápido ao interagir */
+#main .btn,#main button{position:relative;overflow:hidden}
+@media(hover:hover){
+ #main .btn:hover:after,#main button:hover:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.22) 48%,transparent 70%);background-size:220% 100%;animation:epShine .75s ease}
+}
+#main .btn-accent:active,#main .btn-primary:active{animation:epPulseRing .45s ease}
+
+/* Entrada mais marcada em elementos do painel */
+#main .dash-kpi{animation:epRise .58s cubic-bezier(.2,.8,.2,1) both}
+#main .dash-kpi:nth-child(2){animation-delay:.08s}
+#main .dash-kpi:nth-child(3){animation-delay:.16s}
+#main .dash-kpi:nth-child(4){animation-delay:.24s}
+#main .dash-bottom-grid>.panel{animation:epRise .55s ease both}
+#main .dash-bottom-grid>.panel:nth-child(2){animation-delay:.12s}
+#main .dash-shortcuts button:hover i{animation:epWiggle .35s ease}
+
+/* Feedback visual nos alertas e modais */
+.toast{animation:epRise .34s cubic-bezier(.2,.8,.2,1) both}
+.modal{animation:epRise .32s cubic-bezier(.2,.8,.2,1) both}
+#ep-bottom-nav .ep-bottom-item.active{animation:epPulseRing .7s ease}
+#ep-bottom-nav .ep-bottom-item.active svg{animation:epFloat 2.4s ease-in-out infinite}
+
+/* Barra de rolagem horizontal com destaque visual */
+.sheet-horizontal-scroll{scrollbar-gutter:stable}
+.sheet-horizontal-scroll:focus-within{outline:2px solid rgba(49,111,220,.25);outline-offset:2px;border-radius:8px}
+
+@media(prefers-reduced-motion:reduce){
+ #main .hd:after{animation:none}
+ #sidebar .nav-item:before{transition:none}
+ #ep-bottom-nav .ep-bottom-item.active svg{animation:none}
+}
+</style>
 </head>
 <body>
 <div id="auth" class="auth">
