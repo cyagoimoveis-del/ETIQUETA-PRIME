@@ -3372,5 +3372,101 @@ input::placeholder,textarea::placeholder{color:#73869D}
 
 </style>
 
+
+<style id="etiqueta-pro-premium-2026">
+/* NOVA IDENTIDADE VISUAL — camada visual, sem alterar dados ou regras do Supabase */
+:root{
+ --bg:#eef2f7;--panel:#ffffff;--ink:#172536;--muted:#66788a;--line:#d9e2ec;
+ --blue:#102b46;--h:#102b46;--accent:#e23b36;--accent-deep:#bf2927;
+ --danger:#c52d32;--ok:#18845b;--radius:15px;--sbw:258px;
+}
+:root[data-theme="dark"]{
+ --bg:#0b1420;--panel:#111f2e;--ink:#edf4fa;--muted:#9aafc1;--line:#26394c;
+ --blue:#081725;--h:#e8f1f8;--accent:#f0524d;--accent-deep:#d83c39;
+ --danger:#ff7777;--ok:#43bd8b;
+}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;letter-spacing:-.01em}
+#app{background:var(--bg)}
+.sidebar{
+ background:linear-gradient(165deg,#142f49 0%,#0b1c2d 58%,#091522 100%)!important;
+ border-right:1px solid rgba(255,255,255,.08)!important;box-shadow:8px 0 30px rgba(9,24,39,.10)!important;
+ padding:22px 15px!important;gap:6px!important
+}
+.sidebar:after{content:"";position:absolute;top:0;right:0;width:3px;height:100%;background:linear-gradient(180deg,#f0524d,transparent 72%)}
+.brand{padding:8px 4px 23px!important;margin-bottom:13px!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+.brand-sub{letter-spacing:.22em!important;font-size:10px!important}
+.ind-brand-tag{font-size:9px!important;letter-spacing:.2em!important;color:#91a9bd!important}
+.nav-item{border:1px solid transparent!important;border-radius:10px!important;padding:11px 12px!important;font-weight:600!important;transition:all .18s ease!important}
+.nav-item:hover{background:rgba(255,255,255,.09)!important;color:#fff!important;transform:translateX(2px)}
+.nav-item.active{background:linear-gradient(100deg,rgba(226,59,54,.23),rgba(255,255,255,.08))!important;color:#fff!important;border-color:rgba(255,255,255,.13)!important;box-shadow:inset 3px 0 #f0524d!important}
+.ind-nav-label{color:#7e9ab0!important;font-size:9px!important;letter-spacing:.2em!important;margin:17px 10px 7px!important}
+.wall{opacity:.8}
+main{background:var(--bg)!important;padding:28px clamp(18px,3vw,42px) 54px!important}
+#main{max-width:1600px;margin:0 auto;min-width:0}
+#main h1,#main h2,#main h3{letter-spacing:-.035em}
+#main h1{font-size:clamp(25px,3vw,34px)!important;font-weight:800!important;color:var(--ink)!important}
+#main h2{font-weight:750!important}
+#main .panel,#main .card,#main .box,#main .dash-panel,#main .dash-section,
+#main .report-card,#main .model-pagebar{
+ background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:16px!important;
+ box-shadow:0 8px 28px rgba(20,43,67,.055)!important
+}
+#main .panel{padding:20px!important}
+#main .hd{margin-bottom:18px!important;gap:12px!important}
+#main .hd h1{margin:0!important}
+#main .dash-kpis{gap:15px!important}
+#main .dash-kpi{
+ border:1px solid rgba(255,255,255,.08)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#183b59 0%,#102a43 70%,#0e2338 100%)!important;
+ box-shadow:0 12px 26px rgba(13,37,59,.15)!important;transition:transform .2s,box-shadow .2s!important
+}
+#main .dash-kpi:hover{transform:translateY(-3px)!important;box-shadow:0 17px 32px rgba(13,37,59,.2)!important}
+#main .dash-kpi .kpi-icon{background:rgba(255,255,255,.11)!important;color:#fff!important;border:1px solid rgba(255,255,255,.1)!important}
+#main .dash-kpi strong{color:#fff!important;font-variant-numeric:tabular-nums}
+#main .dash-kpi .kpi-label{color:#c0d1df!important}
+#main .dash-kpi small{color:#9bb2c5!important}
+#main .btn{
+ border-radius:9px!important;font-weight:700!important;letter-spacing:.005em!important;
+ transition:transform .16s,box-shadow .16s,background .16s!important
+}
+#main .btn:hover{transform:translateY(-1px)!important;box-shadow:0 5px 14px rgba(16,43,70,.12)!important}
+#main .btn-primary,#main .btn-accent,#main .btn-pdf{
+ background:linear-gradient(135deg,#e94b45,#c92e2c)!important;color:#fff!important;border:0!important;
+ box-shadow:0 5px 13px rgba(210,53,49,.2)!important
+}
+#main .btn-ghost{background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+#main select,#main textarea{
+ border:1px solid var(--line)!important;border-radius:9px!important;background:var(--panel)!important;
+ color:var(--ink)!important;min-height:40px;transition:border-color .15s,box-shadow .15s!important
+}
+#main input:focus,#main select:focus,#main textarea:focus{
+ border-color:#4e83ad!important;box-shadow:0 0 0 3px rgba(78,131,173,.13)!important;outline:none!important
+}
+#main table{border-collapse:separate!important;border-spacing:0!important}
+#main thead th{background:color-mix(in srgb,var(--bg) 88%,var(--panel))!important;color:var(--muted)!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.07em!important}
+#main tbody tr{transition:background .14s}
+#main tbody tr:hover{background:color-mix(in srgb,var(--blue) 5%,var(--panel))!important}
+#main td,#main th{border-bottom:1px solid var(--line)!important}
+#main .badge{border-radius:999px!important;font-weight:700!important}
+#main .filters,#main .toolbar{gap:9px!important}
+#main .hamburger{border-radius:10px!important;box-shadow:0 4px 15px rgba(16,43,70,.08)!important}
+.modal-bg{backdrop-filter:blur(7px)!important;background:rgba(5,16,27,.62)!important}
+.modal{border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 24px 70px rgba(0,0,0,.25)!important}
+.toast{border-radius:10px!important;box-shadow:0 10px 30px rgba(0,0,0,.2)!important}
+@media(max-width:860px){
+ main{padding:8px 14px 110px!important}
+ .sidebar{box-shadow:16px 0 45px rgba(0,0,0,.28)!important}
+ #main .panel{padding:15px!important;border-radius:13px!important}
+ #main .dash-kpis{gap:10px!important}
+ #main .dash-kpi{border-radius:13px!important}
+ #main .hd{align-items:flex-start!important;flex-wrap:wrap!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ #main .panel,#main .dash-kpi{animation:epRise .35s ease both}
+ @keyframes epRise{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+</style>
+
 </body>
 </html>
