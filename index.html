@@ -1368,17 +1368,6 @@ window.APP_CONFIG={
 </script>
 <script>
 
-/* Fecha o menu depois de escolher uma seção; só volta a expandir após o mouse sair. */
-document.addEventListener('click',e=>{
- const item=e.target.closest('#sidebar .nav-item');
- if(!item)return;
- const side=document.getElementById('sidebar');
- if(!side)return;
- side.setAttribute('data-force-closed','1');
-});
-document.addEventListener('pointerleave',e=>{
- if(e.target&&e.target.id==='sidebar')e.target.removeAttribute('data-force-closed');
-},true);
 
 const KEY='etiquetapro.labels.v1', BKEY='etiquetapro.lastbackup';
 let labels=[];
