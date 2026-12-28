@@ -1899,7 +1899,7 @@ async function renderRelatorios(m){
   m.querySelector('#r-x').onclick=()=>{
     if(!registros.length||!window.XLSX){toast('Não há dados para exportar.');return;}
     const wb=XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(registros.map(h=>({ID:h.id,Data:h.em,Funcionário:h.usuario,Operação:h.operacao,ID_Etiqueta:h.etiqueta_id,Produto:h.produto,Código:h.codigo}))), 'Registros');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(visiveis.map(h=>({ID:h.id,Data:h.em,Funcionário:h.usuario,Operação:h.operacao,ID_Etiqueta:h.etiqueta_id,Produto:h.produto,Código:h.codigo}))), 'Registros');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Resumo');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rankingEquipe.map((r,i)=>({Posição:i+1,Funcionário:r[0],Etiquetas_Criadas:r[1]}))),'Produtividade');
     XLSX.writeFile(wb,'relatorio-completo.xlsx');
