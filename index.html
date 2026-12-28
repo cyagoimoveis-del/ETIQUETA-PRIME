@@ -2921,5 +2921,36 @@ input::placeholder,textarea::placeholder{color:#73869D}
 .scanner-camera-frame:not(.lendo) .scan-line{display:none}
 .scanner-camera-frame .scanner-target{will-change:auto}
 </style>
+
+<style id="ep-motion-ultra">
+/* Camada extra de microinterações — somente visual, sem alterar dados ou fluxos */
+@keyframes epGlowBorder{0%,100%{box-shadow:0 0 0 1px rgba(75,145,220,.12),0 8px 24px rgba(0,0,0,.08)}50%{box-shadow:0 0 0 1px rgba(75,145,220,.34),0 12px 30px rgba(35,105,190,.15)}}
+@keyframes epScanSweep{0%{transform:translateY(-160%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateY(460%);opacity:0}}
+@keyframes epRowIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes epInputGlow{0%{box-shadow:0 0 0 0 rgba(58,137,220,0)}100%{box-shadow:0 0 0 4px rgba(58,137,220,.13)}}
+@keyframes epBadgePop{0%{transform:scale(.88)}65%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes epShimmerLoad{0%{background-position:180% 0}100%{background-position:-180% 0}}
+#main input:focus,#main select:focus,#main textarea:focus{animation:epInputGlow .24s ease-out forwards}
+#main :focus-visible{outline:2px solid rgba(79,157,230,.72);outline-offset:3px}
+#main table tbody tr{animation:epRowIn .28s ease both}
+#main table tbody tr:hover{filter:brightness(1.08);transition:filter .18s ease,background .18s ease}
+#main .badge,#main .tag,#main .status{transition:transform .18s ease,filter .18s ease}
+#main .badge:hover,#main .tag:hover,#main .status:hover{transform:translateY(-2px);filter:brightness(1.12)}
+#main .btn{transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease,box-shadow .18s ease}
+#main .btn:active{transform:translateY(1px) scale(.975)}
+#main .panel:focus-within,#main .card:focus-within{animation:epGlowBorder 2.2s ease-in-out infinite}
+#main .loading,#main .skeleton{background-image:linear-gradient(100deg,transparent 20%,rgba(120,170,220,.13) 48%,transparent 76%);background-size:220% 100%;animation:epShimmerLoad 1.5s linear infinite}
+#scan-box .scan-line,.scanner-camera-frame .scan-line{animation:epScanSweep 2.1s ease-in-out infinite}
+#ep-bottom-nav .ep-bottom-item{transition:transform .2s ease,color .2s ease,background .2s ease}
+@media(hover:hover){#ep-bottom-nav .ep-bottom-item:hover{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){
+ #main input:focus,#main select:focus,#main textarea:focus,
+ #main table tbody tr,#main .panel:focus-within,#main .card:focus-within,
+ #scan-box .scan-line,.scanner-camera-frame .scan-line,
+ #main .loading,#main .skeleton{animation:none!important}
+ #main .btn,#ep-bottom-nav .ep-bottom-item{transition:none!important}
+}
+</style>
+
 </body>
 </html>
