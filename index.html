@@ -1753,9 +1753,9 @@ function pdfModelo(md,lista){
   if(!cols||!rows){toast('A etiqueta não cabe na folha A4 (máximo 190 × 277 mm).');return;}
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:isA4?(md.orientacao||'portrait'):'portrait'});
   const rgb=h=>{h=corHex(h).slice(1);return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
-  const itens=isA4?lista.slice(0,1):lista;
+  const itens=lista;
   itens.forEach((l,n)=>{
-    const p=n%(cols*rows);if(!isA4&&n&&!p)doc.addPage();
+    const p=n%(cols*rows);if(isA4&&n)doc.addPage();else if(!isA4&&n&&!p)doc.addPage();
     const X=isA4?0:10+(p%cols)*(md.w+4),Y=isA4?0:10+Math.floor(p/cols)*(md.h+4);
     if(md.bg&&md.bg!=='#ffffff'){doc.setFillColor(...rgb(md.bg));doc.rect(X,Y,md.w,md.h,'F');}
     if(md.borda){doc.setDrawColor(40,40,40);doc.setLineWidth(.35);doc.rect(X,Y,md.w,md.h,'S');}
