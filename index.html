@@ -1146,6 +1146,52 @@ tbody tr:hover{background:#242C29!important}
 }
 </style>
 
+
+<style id="ep-motion-plus">
+/* Camada extra de movimento: apenas apresentação, sem alterar ações ou dados */
+@keyframes epPageEnter{from{opacity:0;transform:translateY(14px) scale(.995);filter:blur(2px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes epFloatIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes epGlow{0%,100%{box-shadow:0 0 0 rgba(57,121,235,0)}50%{box-shadow:0 0 22px rgba(57,121,235,.16)}}
+@keyframes epShimmer{from{background-position:180% 0}to{background-position:-180% 0}}
+@keyframes epIconPop{0%{transform:scale(.82) rotate(-8deg)}65%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes epBarGrow{from{transform:scaleY(.08);opacity:.45}to{transform:scaleY(1);opacity:1}}
+#main{animation:epPageEnter .38s cubic-bezier(.2,.75,.25,1) both}
+#main .hd,#main .sheet-summary,#main .filters,#main .dash-panel-head{animation:epFloatIn .42s ease both}
+#main .panel,#main .card,#main .dash-kpi{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease}
+#main .panel:hover,#main .card:hover,#main .dash-kpi:hover{transform:translateY(-4px);box-shadow:0 15px 32px rgba(15,35,65,.13)}
+#main .btn,#main button{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,filter .22s ease}
+#main .btn:hover,#main button:hover{filter:brightness(1.045)}
+#main .btn:active,#main button:active{transform:scale(.965)}
+#main .nav-item.active{animation:epGlow 2.8s ease-in-out infinite}
+#main .badge{transition:transform .2s ease,filter .2s ease}
+#main .badge:hover{transform:scale(1.055)}
+#main tbody tr{animation:epFloatIn .3s ease both}
+#main tbody tr:nth-child(2){animation-delay:.025s}
+#main tbody tr:nth-child(3){animation-delay:.05s}
+#main tbody tr:nth-child(4){animation-delay:.075s}
+#main tbody tr:nth-child(5){animation-delay:.1s}
+#main tbody tr:nth-child(n+6){animation-delay:.12s}
+#main .dash-table-wrap td,#main .sheet-horizontal-scroll td{transition:background-color .18s ease}
+#main input:focus,#main select:focus,#main textarea:focus{transition:box-shadow .22s ease,border-color .22s ease;box-shadow:0 0 0 4px rgba(49,111,220,.14)}
+#ep-bottom-nav .ep-bottom-item{transition:transform .22s ease,color .22s ease,background .22s ease}
+#ep-bottom-nav .ep-bottom-item.active{animation:epIconPop .3s ease both}
+#ep-bottom-nav .ep-bottom-item:active{transform:scale(.9)}
+#main .dash-kpi:nth-child(1){animation-delay:.02s}
+#main .dash-kpi:nth-child(2){animation-delay:.07s}
+#main .dash-kpi:nth-child(3){animation-delay:.12s}
+#main .dash-kpi:nth-child(4){animation-delay:.17s}
+#main .dash-table-wrap{scrollbar-width:thin;scroll-behavior:smooth}
+#main .sheet-horizontal-scroll{scroll-behavior:smooth}
+#main .empty{animation:epFloatIn .35s ease both}
+@media(hover:hover){
+  #main .btn-accent:hover,#main .btn-primary:hover{box-shadow:0 8px 22px rgba(31,75,160,.22)}
+  #main .dash-shortcuts button:hover{transform:translateX(4px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #main,#main * ,#ep-bottom-nav .ep-bottom-item{animation:none!important;transition:none!important;scroll-behavior:auto!important;filter:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="auth" class="auth">
