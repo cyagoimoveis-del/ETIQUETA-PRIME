@@ -2019,7 +2019,7 @@ function renderDashboard(m){
   const pendentes=labels.filter(l=>l.status!=='impressa').slice(0,5);
   const rankingFornecedores=fornecedores().map(nome=>({nome,total:labels.filter(l=>(l.fornecedor||'').trim()===nome).length})).sort((a,b)=>b.total-a.total).slice(0,5);
   const maxFornecedor=Math.max(1,...rankingFornecedores.map(x=>x.total));
-  const porLocal=[{id:'1',nome:locLabel('1')||'Andar de baixo'},{id:'2',nome:locLabel('2')||'Andar de cima'},{id:'__none__',nome:'Sem localização'}].map(x=>({...x,total:labels.filter(l=>x.id==='__none__'?!(l.localizacao==='1'||l.localizacao==='2'):l.localizacao===x.id).length}));
+  const porLocal=[{id:'1',nome:locLabel('1')||'Andar de baixo'},{id:'2',nome:locLabel('2')||'Andar de cima'},{id:'__none__',nome:'Sem local definido'}].map(x=>({...x,total:labels.filter(l=>x.id==='__none__'?!(l.localizacao==='1'||l.localizacao==='2'):l.localizacao===x.id).length}));
   const inicioSemana=new Date(); inicioSemana.setHours(0,0,0,0); inicioSemana.setDate(inicioSemana.getDate()-6);
   const inicioAnterior=new Date(inicioSemana); inicioAnterior.setDate(inicioAnterior.getDate()-7);
   const fimAnterior=new Date(inicioSemana.getTime()-1);
@@ -2045,46 +2045,46 @@ function renderDashboard(m){
     </div><div class="dash-mark"><span>PTC</span><b>ETIQUETA<br>PRO</b><small>CONTROLE DE ESTOQUE</small></div>
   </section>
   ${backupBanner()}
-  <div class="dash-section-title"><div><span>VISÃO GERAL</span><h2>Indicadores da operação</h2></div><small>ATUALIZADO COM OS DADOS CARREGADOS</small></div>
+  <div class="dash-section-title"><div><span>VISÃO GERAL</span><h2>Resumo da operação</h2></div><small>DADOS ATUALIZADOS</small></div>
   <section class="dash-kpis">
-    <button class="dash-kpi kpi-total" data-f="todas"><span class="kpi-icon">▤</span><span class="kpi-label">Total de etiquetas</span><strong>${total}</strong><small>Todos os registros</small></button>
-    <button class="dash-kpi kpi-pending" data-f="aguardando"><span class="kpi-icon">◷</span><span class="kpi-label">Aguardando impressão</span><strong>${aguardando}</strong><small>Precisam ser impressas</small></button>
-    <button class="dash-kpi kpi-done" data-f="impressa"><span class="kpi-icon">✓</span><span class="kpi-label">Impressas</span><strong>${impressas}</strong><small>${pct}% do total</small></button>
-    <button class="dash-kpi kpi-pdf" data-f="pdf"><span class="kpi-icon">▧</span><span class="kpi-label">PDF gerado</span><strong>${pdfPend}</strong><small>Aguardando confirmação</small></button>
+    <button class="dash-kpi kpi-total" data-f="todas"><span class="kpi-icon">▤</span><span class="kpi-label">Etiquetas cadastradas</span><strong>${total}</strong><small>Total de registros</small></button>
+    <button class="dash-kpi kpi-pending" data-f="aguardando"><span class="kpi-icon">◷</span><span class="kpi-label">Na fila de impressão</span><strong>${aguardando}</strong><small>Aguardam impressão</small></button>
+    <button class="dash-kpi kpi-done" data-f="impressa"><span class="kpi-icon">✓</span><span class="kpi-label">Etiquetas impressas</span><strong>${impressas}</strong><small>${pct}% do total</small></button>
+    <button class="dash-kpi kpi-pdf" data-f="pdf"><span class="kpi-icon">▧</span><span class="kpi-label">PDFs gerados</span><strong>${pdfPend}</strong><small>Aguardando impressão</small></button>
   </section>
   <section class="dash-kpis dash-extra-kpis">
     <div class="dash-kpi" style="cursor:default"><span class="kpi-label">Criadas nos últimos 7 dias</span><strong>${criadasSemana}</strong><small>${diferencaSemana>0?'▲ '+diferencaSemana+' vs. semana anterior':diferencaSemana<0?'▼ '+Math.abs(diferencaSemana)+' vs. semana anterior':'Mesmo volume da semana anterior'}</small></div>
-    <button class="dash-kpi" data-f="duplicadas"><span class="kpi-label">Códigos duplicados</span><strong>${codigosDuplicados.length}</strong><small>Verificar registros repetidos</small></button>
-    <button class="dash-kpi" data-f="sem-local"><span class="kpi-label">Sem localização</span><strong>${semLocal}</strong><small>Completar armazenamento</small></button>
-    <div class="dash-kpi" style="cursor:default"><span class="kpi-label">Meta diária</span><strong>${criadasHoje}/${metaDia}</strong><div style="height:6px;background:var(--line,#334155);border-radius:8px;overflow:hidden;margin:7px 0"><i style="display:block;height:100%;width:${progressoMeta}%;background:var(--accent)"></i></div><small>${progressoMeta}% da meta · <label style="display:inline-flex;gap:5px;align-items:center">Meta <input id="d-meta" type="number" min="1" max="999" value="${metaDia}" style="width:62px;padding:3px 5px"></label></small></div>
+    <button class="dash-kpi" data-f="duplicadas"><span class="kpi-label">Códigos repetidos</span><strong>${codigosDuplicados.length}</strong><small>Conferir códigos repetidos</small></button>
+    <button class="dash-kpi" data-f="sem-local"><span class="kpi-label">Sem local definido</span><strong>${semLocal}</strong><small>Definir local de armazenamento</small></button>
+    <div class="dash-kpi" style="cursor:default"><span class="kpi-label">Meta de hoje</span><strong>${criadasHoje}/${metaDia}</strong><div style="height:6px;background:var(--line,#334155);border-radius:8px;overflow:hidden;margin:7px 0"><i style="display:block;height:100%;width:${progressoMeta}%;background:var(--accent)"></i></div><small>${progressoMeta}% da meta · <label style="display:inline-flex;gap:5px;align-items:center">Meta <input id="d-meta" type="number" min="1" max="999" value="${metaDia}" style="width:62px;padding:3px 5px"></label></small></div>
   </section>
   <section class="dash-insights">
-    <div class="panel dash-progress"><div class="dash-panel-head"><div><span>PROGRESSO</span><h3>Conclusão das impressões</h3></div><b>${pct}%</b></div>
+    <div class="panel dash-progress"><div class="dash-panel-head"><div><span>PROGRESSO</span><h3>Progresso das impressões</h3></div><b>${pct}%</b></div>
       <div class="dash-progress-track"><i style="width:${pct}%"></i></div><div class="dash-progress-legend"><span><i class="legend-done"></i>${impressas} concluídas</span><span><i class="legend-pending"></i>${aguardando} pendentes</span></div>
-      <div class="dash-mini-stats"><div><strong>${criadasHoje}</strong><small>Criadas hoje</small></div><div><strong>${fornecedoresAtivos}</strong><small>Fornecedores</small></div><div><strong>${labels.reduce((n,l)=>n+(Number(l.quantidade)||0),0)}</strong><small>Unidades cadastradas</small></div></div>
+      <div class="dash-mini-stats"><div><strong>${criadasHoje}</strong><small>Criadas hoje</small></div><div><strong>${fornecedoresAtivos}</strong><small>Fornecedores ativos</small></div><div><strong>${labels.reduce((n,l)=>n+(Number(l.quantidade)||0),0)}</strong><small>Unidades em estoque</small></div></div>
     </div>
-    <div class="panel dash-activity"><div class="dash-panel-head"><div><span>PRODUÇÃO</span><h3>Etiquetas criadas</h3></div><select id="d-chart-period" aria-label="Período do gráfico" style="max-width:112px"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></div><div id="d-chart-content">${grafico(7)}</div></div>
+    <div class="panel dash-activity"><div class="dash-panel-head"><div><span>PRODUÇÃO</span><h3>Novas etiquetas</h3></div><select id="d-chart-period" aria-label="Período do gráfico" style="max-width:112px"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></div><div id="d-chart-content">${grafico(7)}</div></div>
   </section>
-  <section class="panel dash-table-panel"><div class="dash-panel-head"><div><span>ACOMPANHAMENTO</span><h3>Etiquetas que aguardam impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Ver fila completa →</button></div>
+  <section class="panel dash-table-panel"><div class="dash-panel-head"><div><span>ACOMPANHAMENTO</span><h3>Fila de impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Ver fila completa →</button></div>
     ${pendentes.length?`<div class="dash-table-wrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Fornecedor</th><th>Localização</th><th>Situação</th></tr></thead><tbody>${pendentes.map(l=>`<tr><td><strong>${esc(l.nome)}</strong></td><td><code>${esc(l.codigo)}</code></td><td>${esc(l.fornecedor||'—')}</td><td>${esc(locLabel(l.localizacao)||'—')}</td><td><span class="badge aguardando">Aguardando</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="dash-empty">Tudo em dia! Não há etiquetas aguardando impressão.</div>'}
   </section>
   <section class="dash-insights dash-deep-insights">
-    <div class="panel"><div class="dash-panel-head"><div><span>FORNECEDORES</span><h3>Mais cadastrados</h3></div><small>TOP 5</small></div>
+    <div class="panel"><div class="dash-panel-head"><div><span>FORNECEDORES</span><h3>Principais fornecedores</h3></div><small>TOP 5</small></div>
       ${rankingFornecedores.length?rankingFornecedores.map(f=>`<button type="button" class="dash-ranking-row" data-supplier="${esc(f.nome)}" style="display:block;width:100%;border:0;background:transparent;text-align:left;padding:9px 0;cursor:pointer;color:inherit"><span style="display:flex;justify-content:space-between;gap:12px;font-size:13px"><b>${esc(f.nome)}</b><strong>${f.total}</strong></span><span style="display:block;height:7px;background:var(--line,#e5e7eb);border-radius:8px;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(f.total/maxFornecedor*100)}%;background:var(--accent);border-radius:8px"></i></span></button>`).join(''):'<div class="dash-empty">Ainda não há fornecedores cadastrados.</div>'}
       <small style="display:block;margin-top:8px;color:var(--muted)">Clique em um fornecedor para filtrar a planilha.</small>
     </div>
-    <div class="panel"><div class="dash-panel-head"><div><span>ARMAZENAMENTO</span><h3>Produtos por localização</h3></div><small>${total} REGISTROS</small></div>
+    <div class="panel"><div class="dash-panel-head"><div><span>ARMAZENAMENTO</span><h3>Estoque por localização</h3></div><small>${total} REGISTROS</small></div>
       ${porLocal.map(x=>`<button type="button" class="dash-location-row" data-location="${x.id}" style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:15px 2px;border:0;border-bottom:1px solid var(--line,#e5e7eb);background:transparent;color:inherit;text-align:left;cursor:pointer"><span><b>${esc(x.nome)}</b><small style="display:block;color:var(--muted);margin-top:4px">Ver produtos nesta localização</small></span><strong style="font-size:20px">${x.total} <small style="font-size:11px;color:var(--muted)">etiquetas</small></strong></button>`).join('')}
     </div>
   </section>
   <section class="dash-bottom-grid">
-    <div class="panel"><div class="dash-panel-head"><div><span>HISTÓRICO RECENTE</span><h3>Últimas etiquetas criadas</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Histórico →</button></div>
+    <div class="panel"><div class="dash-panel-head"><div><span>HISTÓRICO RECENTE</span><h3>Etiquetas recentes</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Histórico →</button></div>
       ${recentes.length?`<div class="dash-recent-list">${recentes.map(l=>`<div class="dash-recent-item"><i>${l.status==='impressa'?'✓':'＋'}</i><div><strong>${esc(l.nome)}</strong><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="badge ${l.status}">${stLabel(l)}</span></div>`).join('')}</div>`:'<div class="dash-empty">Nenhuma etiqueta cadastrada ainda.</div>'}
     </div>
-    <div class="panel dash-shortcuts"><div class="dash-panel-head"><div><span>ATALHOS</span><h3>Acesso rápido</h3></div><small>CTRL + K</small></div>
+    <div class="panel dash-shortcuts"><div class="dash-panel-head"><div><span>ATALHOS</span><h3>Acessos rápidos</h3></div><small>CTRL + K</small></div>
       <button data-go="criar"><i>＋</i><span><b>Nova etiqueta</b><small>Cadastrar um produto</small></span><em>↗</em></button>
       <button data-go="importar"><i>⇧</i><span><b>Importar planilha</b><small>Excel ou CSV</small></span><em>↗</em></button>
-      <button data-go="planilha"><i>▦</i><span><b>Consultar produtos</b><small>Pesquisar e editar registros</small></span><em>↗</em></button>
+      <button data-go="planilha"><i>▦</i><span><b>Consultar etiquetas</b><small>Buscar e editar etiquetas</small></span><em>↗</em></button>
       <button data-go="imprimir"><i>▧</i><span><b>Central de impressão</b><small>Montar folha A4 e PDF</small></span><em>↗</em></button>
       <button data-go="relatorios"><i>▥</i><span><b>Relatórios</b><small>Ver atividade e indicadores</small></span><em>↗</em></button>
     </div>
