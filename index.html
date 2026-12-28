@@ -1126,6 +1126,26 @@ tbody tr:hover{background:#242C29!important}
 #fab-scan{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 }
 </style>
+
+<style id="sheet-horizontal-scrollbar">
+@media screen and (min-width:641px){
+  .sheet-table-panel{min-width:0}
+  .sheet-horizontal-scroll{
+    display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:auto;scrollbar-color:#64748b #e2e8f0;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    padding-bottom:5px;
+  }
+  .sheet-horizontal-scroll::-webkit-scrollbar{height:13px}
+  .sheet-horizontal-scroll::-webkit-scrollbar-track{background:#e2e8f0;border-radius:20px}
+  .sheet-horizontal-scroll::-webkit-scrollbar-thumb{background:#64748b;border:2px solid #e2e8f0;border-radius:20px}
+  .sheet-horizontal-scroll table{min-width:1120px;width:100%;white-space:nowrap}
+}
+@media screen and (max-width:640px){
+  .sheet-horizontal-scroll{width:100%;max-width:100%;overflow:visible}
+}
+</style>
+
 </head>
 <body>
 <div id="auth" class="auth">
@@ -1972,9 +1992,9 @@ function renderPlanilha(m){
   <div class="panel sheet-table-panel">
   <div class="sheet-table-caption"><b>REGISTROS DE ETIQUETAS</b><span>Use os títulos das colunas para ordenar.</span></div>
   ${filtered.length? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span>${filtered.length} etiqueta(s) · página ${pag+1} de ${Math.ceil(filtered.length/POR_PAG)}</span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="pg-a" ${pag?'':'disabled'}>Anterior</button><button class="btn btn-ghost btn-sm" id="pg-p" ${(pag+1)*POR_PAG<filtered.length?'':'disabled'}>Próxima</button><button class="btn btn-ghost btn-sm" id="pg-x">Exportar Excel</button></span></div><table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="pg-a" ${pag?'':'disabled'}>Anterior</button><button class="btn btn-ghost btn-sm" id="pg-p" ${(pag+1)*POR_PAG<filtered.length?'':'disabled'}>Próxima</button><button class="btn btn-ghost btn-sm" id="pg-x">Exportar Excel</button></span></div><div class="sheet-horizontal-scroll"><table><thead><tr><th><input type="checkbox" id="p-all" title="Selecionar todas as filtradas"></th><th>Produto</th><th>Fornecedor</th><th>Localização</th><th>Código</th><th>Qtd</th><th>Status</th><th>Criada em</th><th>Ações</th></tr></thead><tbody id="p-tbody">
     ${filtered.slice(pag*POR_PAG,(pag+1)*POR_PAG).map(l=>rowHtml(l)).join('')}
-  </tbody></table>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter&&!locFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
+  </tbody></table></div>` : `<div class="empty">${!showAllPrint&&labels.length&&!search&&!fornFilter&&!locFilter?'Nenhuma etiqueta aguardando. As já impressas estão ocultas.':'Nenhuma etiqueta encontrada.'}</div>`}
   </div>`;
   wireHam();
   m.querySelector('#p-nova').onclick=()=>setView('criar');
