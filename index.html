@@ -1415,13 +1415,16 @@ async function fetchAll(){
   return out.map(fromRow);
 }
 function maybeMigrate(){
-  let raw=null; try{ if(localStorage.getItem(MIG)==='1') return; raw=localStorage.getItem(KEY); localStorage.setItem(MIG,'1'); }catch(e){ return; }
+  let raw=null;
+  try{ if(localStorage.getItem(MIG)==='1') return; raw=localStorage.getItem(KEY); }catch(e){ return; }
   let local=[]; try{ local=raw?JSON.parse(raw):[]; }catch(e){}
   const codes=new Set(labels.map(l=>String(l.codigo)));
   const extra=local.filter(l=>l&&l.nome&&l.codigo&&!codes.has(String(l.codigo)));
-  if(!extra.length) return;
+  if(!extra.length){ try{localStorage.setItem(MIG,'1');}catch(e){} return; }
   confirmModal('Enviar etiquetas deste aparelho','Encontrei '+extra.length+' etiqueta(s) salvas só neste aparelho. Enviar para o banco online para todos verem?',()=>{
-    extra.forEach(l=>{ if(!l.id) l.id=uid(); labels.push(l); }); save(); render();
+    extra.forEach(l=>{ if(!l.id) l.id=uid(); labels.push(l); });
+    try{localStorage.setItem(MIG,'1');}catch(e){}
+    save(); render();
   });
 }
 async function loadRemote(first){
@@ -1493,8 +1496,12 @@ async function startSession(session){
 function isAdmin(){ return meuPapel==='admin'; }
 function aplicarPapel(){ document.querySelectorAll('[data-admin]').forEach(e=>{ e.style.display=(isAdmin()&&(!e.hasAttribute('data-sbonly')||SB_OK))?'':'none'; }); }
 async function carregarPapel(uid){
-  meuPapel='admin';   // sem a tabela de perfis (SQL não rodado) mantém tudo liberado
-  try{ const {data,error}=await sb.from('perfis').select('papel').eq('user_id',uid).maybeSingle(); if(!error) meuPapel=(data&&data.papel)||'colaborador'; }catch(e){}
+  // Falha de consulta nunca concede privilégios administrativos.
+  meuPapel='colaborador';
+  try{
+    const {data,error}=await sb.from('perfis').select('papel').eq('user_id',uid).maybeSingle();
+    if(!error && data && data.papel) meuPapel=data.papel;
+  }catch(e){}
   aplicarPapel();
 }
 function authMode(id){ ['auth-form','recover-form','newpass-form'].forEach(x=>{ const e=document.getElementById(x); if(e) e.style.display=(x===id)?'':'none'; }); }
@@ -1907,19 +1914,19 @@ async function renderRelatorios(m){
   </div><div class="panel" id="r-box">Carregando registros…</div>`;
   wireHam();
   const box=m.querySelector('#r-box'), de=m.querySelector('#r-de'), ate=m.querySelector('#r-ate'), todos=m.querySelector('#r-todos'), busca=m.querySelector('#r-busca');
-  let registros=[], linhas=[];
+  let registros=[], linhas=[], visiveis=[], criadas=0, rankingEquipe=[];
   const desenhar=()=>{
     const termo=busca.value.trim().toLocaleLowerCase('pt-BR');
-    const visiveis=registros.filter(h=>!termo||[h.usuario,h.operacao,h.etiqueta_id,h.produto,h.codigo,String(h.id)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(termo)));
+    visiveis=registros.filter(h=>!termo||[h.usuario,h.operacao,h.etiqueta_id,h.produto,h.codigo,String(h.id)].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(termo)));
     const soma={}, dia={};
     registros.forEach(h=>{ const k=(h.usuario||'—')+'|'+(h.operacao||'—'); soma[k]=(soma[k]||0)+1; if(h.operacao==='Criada'){ const d=isoDia(h.em); dia[d]=(dia[d]||0)+1; } });
     linhas=Object.entries(soma).sort().map(([k,n])=>{ const [u,o]=k.split('|'); return {Funcionário:u,Operação:o,Quantidade:n}; });
     const max=Math.max(1,...Object.values(dia));
-    const criadas=registros.filter(h=>h.operacao==='Criada').length;
+    criadas=registros.filter(h=>h.operacao==='Criada').length;
     const usuarios=new Set(registros.map(h=>(h.usuario||'').trim()).filter(Boolean)).size;
     const operacoes=new Set(registros.map(h=>(h.operacao||'').trim()).filter(Boolean)).size;
     const produtividade={}; registros.filter(h=>h.operacao==='Criada').forEach(h=>{const u=(h.usuario||'Não identificado').trim();produtividade[u]=(produtividade[u]||0)+1;});
-    const rankingEquipe=Object.entries(produtividade).sort((a,b)=>b[1]-a[1]);
+    rankingEquipe=Object.entries(produtividade).sort((a,b)=>b[1]-a[1]);
     const resumoHtml=`<section class="report-kpis">
       <div><span>REGISTROS NO PERÍODO</span><strong>${registros.length}</strong><small>Atividades carregadas</small></div>
       <div><span>ETIQUETAS CRIADAS</span><strong>${criadas}</strong><small>Operações de criação</small></div>
@@ -2200,7 +2207,7 @@ function renderPlanilha(m){
   const forns=fornecedores();
   if(fornFilter && fornFilter!=='__none__' && !forns.includes(fornFilter)) fornFilter='';
   const filtered = labels.filter(l=>{
-    if(!showAllPrint && l.status==='impressa') return false;
+    if(!showAllPrint && stFilter!=='impressa' && l.status==='impressa') return false;
     if(stFilter==='impressa' && l.status!=='impressa') return false;
     if(stFilter==='aguardando' && l.status==='impressa') return false;
     if(stFilter==='pdf' && (l.status==='impressa'||!l.pdfEm)) return false;
