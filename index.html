@@ -2178,14 +2178,21 @@ function renderCriar(m){
     if(!nomeV || !codBase){ errEl.textContent='Preencha nome e código antes de gerar.'; (!nomeV?nome:cod).focus(); return; }
     const copias=Math.max(1, parseInt(copiasEl.value)||1);
     let created=0;
+    const duplicados=[];
     for(let i=0;i<copias;i++){
       let finalCode= copias>1 ? codBase+'-'+(i+1) : codBase;
-      if(labels.some(l=>l.codigo===finalCode)){ continue; }
+      const existente=labels.find(l=>String(l.codigo||'').trim().toUpperCase()===finalCode);
+      if(existente){ duplicados.push({codigo:finalCode,nome:existente.nome}); continue; }
       labels.push({id:uid(), nome:nomeV, codigo:finalCode, fornecedor:forn.value.trim().toUpperCase(), quantidade:parseInt(qtd.value)||1, status:'aguardando', criadoEm:new Date().toISOString(), localizacao:locSel, localizacaoDetalhe:locDet.value.trim()});
       created++;
     }
+    if(created===0){
+      errEl.innerHTML='Código já cadastrado: '+duplicados.map(d=>'<b>'+esc(d.codigo)+'</b> ('+esc(d.nome)+')').join(', ')+'. Consulte a Planilha antes de gerar novamente.';
+      cod.focus(); cod.select(); return;
+    }
     save();
-    if(created===0){ errEl.textContent='Esse código já existe. Use um código diferente.'; cod.focus(); cod.select(); return; }
+    if(duplicados.length) toast(created+' etiqueta(s) criada(s); '+duplicados.length+' código(s) duplicado(s) ignorado(s).');
+
     toast(created+' etiqueta(s) gerada(s) com sucesso.');
     // continua na mesma tela: limpa os campos (o fornecedor e a localização permanecem) e volta pro nome
     nome.value=''; cod.value=''; qtd.value=1; copiasEl.value=1;
@@ -2272,6 +2279,23 @@ function renderPlanilha(m){
   wireHam();
   m.querySelector('#p-nova').onclick=()=>setView('criar');
   m.querySelector('#p-scan').onclick=abrirScanner;
+  const bulkBar=m.querySelector('#m-go')?.parentElement;
+  if(bulkBar && !m.querySelector('#p-export-selected')){
+    const exportBtn=document.createElement('button');
+    exportBtn.type='button'; exportBtn.id='p-export-selected'; exportBtn.className='btn btn-ghost';
+    exportBtn.textContent='Exportar selecionadas';
+    bulkBar.appendChild(exportBtn);
+    exportBtn.onclick=()=>{
+      const escolhidas=filtered.filter(l=>selP.has(l.id));
+      if(!escolhidas.length){toast('Selecione pelo menos uma etiqueta.');return;}
+      exportarExcel(escolhidas);
+    };
+    const clearBtn=document.createElement('button');
+    clearBtn.type='button'; clearBtn.id='p-clear-selected'; clearBtn.className='btn btn-ghost';
+    clearBtn.textContent='Limpar seleção';
+    bulkBar.appendChild(clearBtn);
+    clearBtn.onclick=()=>{selP.clear();renderPlanilha(m);};
+  }
   const s=m.querySelector('#p-search'); s.oninput=()=>{
     search=s.value; renderPlanilha(m);
     const ns=m.querySelector('#p-search');
