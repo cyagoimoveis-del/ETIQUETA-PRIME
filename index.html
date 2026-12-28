@@ -3866,5 +3866,113 @@ main{min-width:0!important}
  :root[data-theme="dark"] #main .pg{background:#fff!important;color:#000!important}
 }
 </style>
+
+<style id="ep-dark-finish-v2">
+/* ACABAMENTO GERAL DO TEMA ESCURO */
+:root[data-theme="dark"]{
+ color-scheme:dark!important;
+ --bg:#070B14!important;--panel:#111A2A!important;--ink:#F1F5FC!important;
+ --muted:#B5C2D4!important;--line:#2A3A52!important;--h:#F7FAFF!important;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #app,
+:root[data-theme="dark"] main,
+:root[data-theme="dark"] #main{
+ background:#080E19!important;color:#EAF1FB!important;
+}
+/* Cartões, áreas de trabalho, caixas, filtros, menus e tabelas */
+:root[data-theme="dark"] #main *:not(svg):not(path):not(line):not(rect):not(circle):not(polyline):not(polygon):not(.label-card):not(.label-card *){
+ border-color:#2A3A52;
+}
+:root[data-theme="dark"] #main .panel,
+:root[data-theme="dark"] #main .card,
+:root[data-theme="dark"] #main [class*="panel"],
+:root[data-theme="dark"] #main [class*="card"],
+:root[data-theme="dark"] #main [class*="box"],
+:root[data-theme="dark"] #main [class*="toolbar"],
+:root[data-theme="dark"] #main [class*="filter"],
+:root[data-theme="dark"] #main [class*="summary"],
+:root[data-theme="dark"] #main [class*="workspace"],
+:root[data-theme="dark"] #main [class*="properties"],
+:root[data-theme="dark"] #main [class*="tools"],
+:root[data-theme="dark"] #main [class*="ribbon"],
+:root[data-theme="dark"] #main [class*="stage"],
+:root[data-theme="dark"] #main [class*="table-wrap"],
+:root[data-theme="dark"] #main .modal,
+:root[data-theme="dark"] #main .modal-box{
+ background-color:#111A2A!important;color:#EAF1FB!important;
+}
+/* Elementos de formulário */
+:root[data-theme="dark"] #main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-theme="dark"] #main select,
+:root[data-theme="dark"] #main textarea,
+:root[data-theme="dark"] #main option{
+ background:#0A1322!important;color:#F1F5FC!important;border:1px solid #3A4D68!important;
+}
+:root[data-theme="dark"] #main input::placeholder,
+:root[data-theme="dark"] #main textarea::placeholder{color:#91A2B9!important;opacity:1!important}
+:root[data-theme="dark"] #main input[type="checkbox"],
+:root[data-theme="dark"] #main input[type="radio"]{accent-color:#4D91FF}
+/* Tipografia clara e legível */
+:root[data-theme="dark"] #main h1,
+:root[data-theme="dark"] #main h2,
+:root[data-theme="dark"] #main h3,
+:root[data-theme="dark"] #main h4,
+:root[data-theme="dark"] #main strong,
+:root[data-theme="dark"] #main b,
+:root[data-theme="dark"] #main label,
+:root[data-theme="dark"] #main th,
+:root[data-theme="dark"] #main td,
+:root[data-theme="dark"] #main p,
+:root[data-theme="dark"] #main span,
+:root[data-theme="dark"] #main small,
+:root[data-theme="dark"] #main li,
+:root[data-theme="dark"] #main .muted,
+:root[data-theme="dark"] #main .hd *,
+:root[data-theme="dark"] #main .field label{
+ color:#E3EBF7!important;
+}
+:root[data-theme="dark"] #main .hd p,
+:root[data-theme="dark"] #main .muted,
+:root[data-theme="dark"] #main small,
+:root[data-theme="dark"] #main [class*="hint"],
+:root[data-theme="dark"] #main [class*="sub"]{color:#B5C2D4!important}
+:root[data-theme="dark"] #main a{color:#82B7FF!important}
+/* Tabelas e listas */
+:root[data-theme="dark"] #main table{background:#111A2A!important}
+:root[data-theme="dark"] #main thead th{background:#1A2940!important;color:#F2F6FC!important}
+:root[data-theme="dark"] #main tbody td{background:#111A2A!important;color:#E3EBF7!important}
+:root[data-theme="dark"] #main tbody tr:nth-child(even) td{background:#142035!important}
+:root[data-theme="dark"] #main tbody tr:hover td{background:#1B2D47!important}
+/* Botões */
+:root[data-theme="dark"] #main .btn-ghost,
+:root[data-theme="dark"] #main button:not(.btn-accent):not(.btn-danger):not(.nav-item){
+ background-color:#1A2940!important;color:#EAF1FB!important;border-color:#3A4D68!important;
+}
+:root[data-theme="dark"] #main .btn-accent{background:#D93648!important;color:#fff!important}
+:root[data-theme="dark"] #main .btn-danger{color:#FF9AA3!important}
+/* Prévia visual de etiqueta escura na interface; impressão continua branca */
+:root[data-theme="dark"] #main .label-card{
+ background:#142238!important;color:#F1F5FC!important;border:1px solid #3A4D68!important;
+}
+:root[data-theme="dark"] #main .label-card .lc-top,
+:root[data-theme="dark"] #main .label-card .lc-bar{
+ background:#EAF0F7!important;color:#111827!important;
+}
+:root[data-theme="dark"] #main .label-card .lc-top *,
+:root[data-theme="dark"] #main .label-card .lc-bar *{color:#111827!important}
+:root[data-theme="dark"] #main .model-canvas-wrap,
+:root[data-theme="dark"] #main .preview-wrap{background:#0A1322!important}
+:root[data-theme="dark"] #main .model-canvas-wrap svg{background:#172338!important}
+:root[data-theme="dark"] #btn-theme{background:#1A2940!important;color:#FFE08A!important;border:1px solid #3A4D68!important}
+:root[data-theme="dark"] #main ::selection{background:#315B91!important;color:#fff!important}
+@media print{
+ :root[data-theme="dark"] body,:root[data-theme="dark"] #main{background:#fff!important;color:#000!important}
+ :root[data-theme="dark"] #main .label-card,
+ :root[data-theme="dark"] #main .label-card .lc-top,
+ :root[data-theme="dark"] #main .label-card .lc-bar,
+ :root[data-theme="dark"] #main .pg{background:#fff!important;color:#000!important}
+}
+</style>
 </body>
 </html>
