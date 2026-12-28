@@ -1690,8 +1690,14 @@ async function renderHistorico(m){
   wireHam();
   const box=m.querySelector('#h-box'), q=m.querySelector('#h-q');
   if(!sb){ box.textContent='Disponível só com o Supabase.'; return; }
-  const {data,error}=await sb.from('historico').select('*').order('em',{ascending:false}).limit(500);
-  if(error){ box.textContent='Histórico indisponível. Rode o arquivo supabase-update-3.sql no Supabase.'; return; }
+  const data=[];
+  for(let inicio=0;;inicio+=1000){
+    const {data:lote,error}=await sb.from('historico').select('*').order('em',{ascending:false}).order('id',{ascending:false}).range(inicio,inicio+999);
+    if(error){ box.textContent='Histórico indisponível: '+error.message+'. Verifique as permissões da tabela historico no Supabase.'; return; }
+    data.push(...(lote||[]));
+    if(!lote||lote.length<1000)break;
+  }
+  m.querySelector('.hd p').textContent=data.length+' atividades carregadas';
   const linhas=data.map(h=>[fmtDate(h.em),h.usuario,h.operacao,h.produto,h.codigo]);
   const draw=()=>{ const f=linhas.filter(r=>r.join(' ').toLowerCase().includes(q.value.toLowerCase()));
     box.innerHTML=f.length?`<table><thead><tr><th>Data</th><th>Funcionário</th><th>Operação</th><th>Produto</th><th>Código</th></tr></thead><tbody>${f.map(r=>`<tr>${r.map(c=>`<td>${esc(c||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma atividade encontrada.</div>'; };
