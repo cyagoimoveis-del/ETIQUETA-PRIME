@@ -1334,6 +1334,7 @@ tbody tr:hover{background:#242C29!important}
     <div id="sync" class="sync local">○ Só neste aparelho</div>
     <div id="who" class="who"></div>
     <div class="sidebar-foot">
+      <button id="btn-theme" type="button">☀️ Mudar para modo claro</button>
       <button id="btn-pass" style="display:none">Trocar senha</button>
       <button id="btn-logout" style="display:none">Sair da conta</button>
       <button id="btn-export">Exportar backup (.json)</button>
@@ -1611,6 +1612,24 @@ async function abrirScanner(target='modal'){
     if(inline){const start=document.getElementById('scan-inline-start');if(start)start.disabled=false;const stop=document.getElementById('scan-inline-stop');if(stop)stop.disabled=true;}
   }
 }
+function aplicarTema(){
+  let tema='dark';
+  try{ tema=localStorage.getItem('etiquetapro.theme')||'dark'; }catch(e){}
+  document.documentElement.dataset.theme=tema;
+  const b=document.getElementById('btn-theme');
+  if(b) b.textContent=tema==='dark'?'☀️ Mudar para modo claro':'🌙 Ativar modo noturno';
+}
+function initTema(){
+  aplicarTema();
+  const b=document.getElementById('btn-theme');
+  if(b) b.onclick=()=>{
+    const proximo=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    try{localStorage.setItem('etiquetapro.theme',proximo);}catch(e){}
+    document.documentElement.dataset.theme=proximo;
+    aplicarTema();
+  };
+}
+initTema();
 function initApp(){
   if(!SB_OK){ setSync('off'); aplicarPapel(); return; }
   labels=[]; render();
@@ -3752,6 +3771,42 @@ main{min-width:0!important}
  #main .btn{min-height:42px!important}
  #main .dash-actions .btn{flex:1 1 100%!important}
 }
+/* MODO NOTURNO COMPLETO — telas e componentes */
+:root[data-theme="dark"]{
+ --bg:#090D18;--panel:#111827;--ink:#E8EDF5;--muted:#9AA8BA;--line:#263449;
+ --blue:#101B2D;--h:#F3F6FC;--accent:#E63946;--accent-deep:#C92D3A;--danger:#FF737D;
+ color-scheme:dark;
+}
+:root[data-theme="dark"] body{background:#090D18!important;color:#E8EDF5!important}
+:root[data-theme="dark"] #main .panel,
+:root[data-theme="dark"] #main .card,
+:root[data-theme="dark"] #main .sheet-summary-item,
+:root[data-theme="dark"] #main .report-hero,
+:root[data-theme="dark"] #main .scanner-workspace,
+:root[data-theme="dark"] #main .model-tools,
+:root[data-theme="dark"] #main .model-properties,
+:root[data-theme="dark"] #main .model-stage,
+:root[data-theme="dark"] #main .sheet-table-panel{background:#111827!important;color:#E8EDF5!important;border-color:#263449!important}
+:root[data-theme="dark"] #main input:not([type="checkbox"]):not([type="range"]),
+:root[data-theme="dark"] #main select,
+:root[data-theme="dark"] #main textarea{background:#0B1220!important;color:#E8EDF5!important;border-color:#34445B!important}
+:root[data-theme="dark"] #main table th{background:#172338!important;color:#DCE6F3!important}
+:root[data-theme="dark"] #main table td{background:#111827!important;color:#DCE6F3!important;border-color:#263449!important}
+:root[data-theme="dark"] #main table tr:hover td{background:#19263A!important}
+:root[data-theme="dark"] #main .btn-ghost{background:#172338!important;color:#E8EDF5!important;border-color:#34445B!important}
+:root[data-theme="dark"] #main .empty,
+:root[data-theme="dark"] #main .sheet-toolbar-heading,
+:root[data-theme="dark"] #main .sheet-table-caption{color:#B8C5D6!important}
+:root[data-theme="dark"] #main .dash-welcome,
+:root[data-theme="dark"] #main .dash-chart,
+:root[data-theme="dark"] #main .dash-panel{background:#111827!important;color:#E8EDF5!important;border-color:#263449!important}
+:root[data-theme="dark"] #main .label-card{background:#fff!important;color:#111!important}
+:root[data-theme="dark"] #main .model-canvas-wrap{background:#0B1220!important}
+:root[data-theme="dark"] #main .model-stage-head,
+:root[data-theme="dark"] #main .model-stage-foot{color:#B8C5D6!important}
+:root[data-theme="dark"] #btn-theme{background:#172338!important;color:#F8D477!important;border:1px solid #34445B!important}
+:root[data-theme="light"]{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
 </style>
 
 </body>
