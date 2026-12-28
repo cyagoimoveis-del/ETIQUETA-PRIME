@@ -711,39 +711,6 @@ table tbody tr:hover{background:rgba(55,130,255,.075)}
 @media print{body::before{display:none!important}main,main *{animation:none!important;transition:none!important;filter:none!important}}
 
 
-/* ===== MENU LATERAL COMPACTO E EXPANSÃO SOBRE O CONTEÚDO ===== */
-@media (min-width:861px) and (hover:hover){
- #app{position:relative}
- #sidebar.sidebar{
-  position:sticky!important;top:0!important;align-self:flex-start!important;
-  box-sizing:border-box!important;flex:0 0 68px!important;
-  width:68px!important;min-width:68px!important;max-width:68px!important;
-  height:100vh!important;height:100dvh!important;margin:0!important;padding:16px 8px!important;
-  overflow-x:hidden!important;overflow-y:auto!important;z-index:1200!important;clip-path:none!important;
-  transition:width .2s ease,box-shadow .2s ease,padding .2s ease!important;
- }
- #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{
-  width:var(--sbw)!important;min-width:var(--sbw)!important;max-width:var(--sbw)!important;
-  flex-basis:68px!important;padding:18px 14px!important;overflow-x:hidden!important;
-  box-shadow:10px 0 28px rgba(0,0,0,.25)!important;
- }
- #sidebar .brand{min-width:0;overflow:hidden;margin:4px 0 14px;padding:0 0 10px;align-items:center}
- #sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub{display:none!important}
- #sidebar .brand .logo{font-size:23px;min-width:50px}
- #sidebar .ind-nav-label{font-size:0;height:4px;overflow:hidden}
- #sidebar .nav-item{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:11px 10px!important;gap:10px!important;white-space:nowrap!important;overflow:hidden!important;font-size:0!important}
- #sidebar .nav-item svg{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;margin:0!important}
- #sidebar .sidebar-foot{min-width:0!important;overflow:hidden}
- #sidebar.sidebar:hover .brand .ind-brand-tag,#sidebar.sidebar:hover .brand .brand-sub{display:block!important}
- #sidebar.sidebar:hover .brand .logo{font-size:36px;min-width:0}
- #sidebar.sidebar:hover .ind-nav-label{font-size:11px;height:auto}
- #sidebar.sidebar:hover .nav-item{font-size:14.5px!important;padding:10px 12px!important}
- #sidebar.sidebar:hover .nav-item svg{margin-right:9px!important}
-}
-@media (max-width:860px){
- #sidebar.sidebar{position:sticky!important;width:var(--sbw)!important;min-width:0!important;max-width:84vw!important;flex:none!important;margin:0!important;padding:18px 14px!important}
- #sidebar .nav-item{font-size:14.5px!important}
-}
 /* ===== FIM MOTION PACK ===== */
 
 
@@ -3215,6 +3182,44 @@ input::placeholder,textarea::placeholder{color:#73869D}
  #main .create-preview-heading{align-items:flex-start!important}
  #main .create-preview-heading>span{font-size:7px!important}
 }
+
+/* ===== MENU RECOLHÍVEL ESTÁVEL ===== */
+@media (min-width:861px) and (hover:hover){
+ #sidebar.sidebar{
+  position:fixed!important;left:0!important;top:0!important;bottom:0!important;
+  width:68px!important;min-width:68px!important;max-width:68px!important;
+  height:100vh!important;height:100dvh!important;box-sizing:border-box!important;
+  padding:16px 8px!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+  z-index:9999!important;clip-path:none!important;flex:none!important;
+  transition:width .18s ease,box-shadow .18s ease!important;
+  box-shadow:inset -3px 0 0 var(--red)!important;
+ }
+ #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{
+  width:244px!important;min-width:244px!important;max-width:244px!important;
+  box-shadow:10px 0 28px rgba(0,0,0,.28),inset -3px 0 0 var(--red)!important;
+ }
+ #app>main,#app>#main,main#main{
+  margin-left:68px!important;width:calc(100% - 68px)!important;max-width:none!important;
+  box-sizing:border-box!important;
+ }
+ #sidebar .brand{height:48px;min-height:48px;margin:4px 0 12px;padding:0 0 8px;overflow:hidden;justify-content:center}
+ #sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub,#sidebar .ind-nav-label{display:none!important}
+ #sidebar .brand .logo{font-size:23px;min-width:50px}
+ #sidebar .nav-item{width:100%!important;min-width:0!important;box-sizing:border-box!important;justify-content:flex-start!important;gap:0!important;padding:11px 16px!important;overflow:hidden!important;white-space:nowrap!important;font-size:0!important}
+ #sidebar .nav-item svg{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;margin:0!important}
+ #sidebar .sidebar-foot{min-width:0!important;overflow:hidden}
+ #sidebar.sidebar:hover .brand{height:auto;min-height:0;margin:6px 4px 20px;padding-bottom:16px}
+ #sidebar.sidebar:hover .brand .ind-brand-tag,#sidebar.sidebar:hover .brand .brand-sub,#sidebar.sidebar:hover .ind-nav-label{display:block!important}
+ #sidebar.sidebar:hover .brand .logo{font-size:36px;min-width:0}
+ #sidebar.sidebar:hover .nav-item{font-size:14.5px!important;gap:10px!important;padding:10px 12px!important}
+ #sidebar.sidebar:hover .nav-item svg{margin-right:9px!important}
+}
+@media (max-width:860px){
+ #sidebar.sidebar{position:sticky!important;left:auto!important;top:0!important;bottom:auto!important;width:280px!important;min-width:0!important;max-width:84vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:18px 14px!important;z-index:auto!important}
+ #app>main,#app>#main,main#main{margin-left:0!important;width:100%!important;max-width:100%!important}
+ #sidebar .nav-item{font-size:14.5px!important}
+}
+
 </style>
 
 </body>
