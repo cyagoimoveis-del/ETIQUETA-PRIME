@@ -3262,6 +3262,47 @@ input::placeholder,textarea::placeholder{color:#73869D}
  .model-tools>button,.model-upload{flex:1 1 130px!important;min-width:0!important}
 }
 
+
+/* ===== MAIS DESTAQUE PARA OS ÍCONES DE MEUS MODELOS ===== */
+.model-tools>button{
+ display:flex!important;align-items:center!important;gap:10px!important;
+ min-height:44px!important;padding:8px 12px!important;
+ font-size:13px!important;font-weight:650!important;color:var(--ink)!important;
+}
+.model-tools>button span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 30px!important;width:30px!important;height:30px!important;
+ border-radius:8px!important;background:var(--blue)!important;
+ color:#fff!important;font-size:19px!important;font-weight:800!important;
+ line-height:1!important;box-shadow:0 2px 6px rgba(0,0,0,.18)!important;
+}
+.model-tools>button:hover span{
+ background:var(--red)!important;transform:scale(1.08)!important;
+}
+.word-ribbon [data-word-pane] button{
+ min-height:36px!important;font-weight:650!important;
+}
+.word-ribbon [data-word-pane="home"] #w-bold,
+.word-ribbon [data-word-pane="home"] #w-italic,
+.word-ribbon [data-word-pane="home"] #w-underline,
+.word-ribbon [data-word-pane="home"] #w-strike{
+ min-width:38px!important;min-height:38px!important;
+ font-size:17px!important;color:var(--blue)!important;
+ background:var(--bg)!important;border:1px solid var(--line)!important;
+}
+.word-ribbon [data-word-pane="insert"] button{
+ display:inline-flex!important;align-items:center!important;gap:7px!important;
+}
+.model-upload{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ min-height:42px!important;padding:8px 12px!important;font-weight:650!important;
+}
+.model-upload::first-letter{color:var(--blue)!important;font-size:20px!important}
+@media(max-width:700px){
+ .model-tools>button{min-height:46px!important}
+ .model-tools>button span{flex-basis:32px!important;width:32px!important;height:32px!important;font-size:20px!important}
+}
+
 </style>
 
 </body>
