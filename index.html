@@ -3286,81 +3286,53 @@ input::placeholder,textarea::placeholder{color:#73869D}
 }
 
 
-/* ===== SIDEBAR: MODO ÍCONES E LOGO AJUSTADA ===== */
+/* ===== SIDEBAR FINAL: ÍCONES RECOLHIDOS E EXPANSÃO SÓ NO HOVER ===== */
 @media (min-width:861px) and (hover:hover){
  #sidebar.sidebar{
+  position:fixed!important;left:0!important;top:0!important;bottom:0!important;
   width:68px!important;min-width:68px!important;max-width:68px!important;
-  padding:16px 7px!important;overflow-x:hidden!important;
+  height:100vh!important;height:100dvh!important;box-sizing:border-box!important;
+  margin:0!important;padding:14px 7px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  z-index:9999!important;clip-path:none!important;flex:none!important;
+  transition:width .18s ease,box-shadow .18s ease!important;
  }
- #sidebar .brand{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;gap:0!important;width:100%!important;
-  height:46px!important;min-height:46px!important;margin:4px 0 18px!important;
-  padding:0!important;overflow:hidden!important;border:0!important;
- }
- #sidebar .brand:after,#sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub,
- #sidebar .ind-nav-label{display:none!important;visibility:hidden!important}
- #sidebar .brand .logo{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;width:100%!important;min-width:0!important;
-  height:42px!important;font-size:22px!important;line-height:1!important;
-  transform:none!important;transform-origin:center!important;
- }
- #sidebar .brand .logo .dia{width:.72em!important;height:.36em!important;margin-bottom:2px!important}
- #sidebar .brand .logo .pr{font-size:1em!important;line-height:1!important}
- #sidebar .brand .logo .tc{font-size:.36em!important;line-height:1!important;white-space:nowrap!important}
- #sidebar .nav-item{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;height:42px!important;min-height:42px!important;
-  padding:0!important;margin:3px 0!important;gap:0!important;
-  font-size:0!important;line-height:0!important;text-indent:-9999px!important;
-  overflow:hidden!important;white-space:nowrap!important;
- }
- #sidebar .nav-item svg{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  width:19px!important;height:19px!important;min-width:19px!important;
-  flex:0 0 19px!important;margin:0!important;
- }
- #sidebar .sidebar-foot{width:100%!important;min-width:0!important;overflow:hidden!important}
- #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{
+ #sidebar.sidebar:hover{
   width:260px!important;min-width:260px!important;max-width:260px!important;
   padding:16px 14px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  box-shadow:10px 0 28px rgba(0,0,0,.28)!important;
  }
- #sidebar.sidebar:hover .brand,#sidebar.sidebar:focus-within .brand{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;gap:10px!important;width:100%!important;
-  height:auto!important;min-height:0!important;margin:4px 0 14px!important;
-  padding:8px 8px 16px!important;overflow:visible!important;
-  border-bottom:1px solid rgba(255,255,255,.18)!important;
- }
- #sidebar.sidebar:hover .brand:after,#sidebar.sidebar:focus-within .brand:after{display:none!important;content:none!important}
- #sidebar.sidebar:hover .brand .logo,#sidebar.sidebar:focus-within .brand .logo{
-  width:100%!important;height:auto!important;min-width:0!important;
-  font-size:36px!important;transform:none!important;align-items:center!important;
- }
- #sidebar.sidebar:hover .brand .ind-brand-tag,#sidebar.sidebar:hover .brand .brand-sub,
- #sidebar.sidebar:focus-within .brand .ind-brand-tag,#sidebar.sidebar:focus-within .brand .brand-sub{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  width:auto!important;height:auto!important;max-width:100%!important;
-  overflow:visible!important;text-align:center!important;white-space:normal!important;
- }
- #sidebar.sidebar:hover .ind-nav-label,#sidebar.sidebar:focus-within .ind-nav-label{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  height:auto!important;max-height:none!important;font-size:9px!important;
-  line-height:1.4!important;padding:12px 10px 5px!important;white-space:normal!important;
- }
- #sidebar.sidebar:hover .nav-item,#sidebar.sidebar:focus-within .nav-item{
-  justify-content:flex-start!important;width:100%!important;height:auto!important;
-  min-height:40px!important;padding:10px 12px!important;margin:2px 0!important;
-  gap:10px!important;font-size:13px!important;line-height:1.3!important;
-  text-indent:0!important;overflow:visible!important;white-space:normal!important;
- }
- #sidebar.sidebar:hover .nav-item svg,#sidebar.sidebar:focus-within .nav-item svg{
-  width:18px!important;height:18px!important;min-width:18px!important;
-  flex:0 0 18px!important;margin:0 2px 0 0!important;
- }
+ #app>main,#app>#main,main#main{margin-left:68px!important;width:calc(100% - 68px)!important;max-width:none!important;box-sizing:border-box!important}
+ /* Recolhido: sem qualquer palavra, estado, conta ou botão textual */
+ #sidebar .brand{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:44px!important;min-height:44px!important;margin:4px 0 16px!important;padding:0!important;overflow:hidden!important;border:0!important}
+ #sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub,#sidebar .brand .logo .pr,#sidebar .brand .logo .tc,
+ #sidebar .ind-nav-label,#sidebar #sync,#sidebar #who,#sidebar .sidebar-foot{display:none!important;visibility:hidden!important}
+ #sidebar .brand .logo{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:40px!important;min-width:0!important;font-size:0!important;line-height:0!important}
+ #sidebar .brand .logo .dia{display:block!important;width:26px!important;height:26px!important;min-width:26px!important;margin:0!important;background:#E5252A!important;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)!important}
+ #sidebar .nav-item{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:42px!important;min-height:42px!important;padding:0!important;margin:3px 0!important;gap:0!important;overflow:hidden!important;white-space:nowrap!important;font-size:0!important;line-height:0!important;color:transparent!important;text-indent:-9999px!important}
+ #sidebar .nav-item svg{display:block!important;visibility:visible!important;opacity:1!important;width:19px!important;height:19px!important;min-width:19px!important;flex:0 0 19px!important;margin:0!important}
+ /* Expandido: logo em formato horizontal e menu completo */
+ #sidebar.sidebar:hover .brand{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;height:auto!important;min-height:78px!important;margin:2px 0 16px!important;padding:8px 5px 16px!important;overflow:visible!important;border-bottom:1px solid rgba(255,255,255,.18)!important}
+ #sidebar.sidebar:hover .brand .ind-brand-tag{display:none!important}
+ #sidebar.sidebar:hover .brand .logo{display:grid!important;grid-template-columns:42px auto;grid-template-rows:auto auto;column-gap:10px;align-items:center!important;justify-content:start!important;width:auto!important;height:auto!important;min-width:0!important;font-size:25px!important;line-height:1!important}
+ #sidebar.sidebar:hover .brand .logo .dia{grid-column:1;grid-row:1/3;width:36px!important;height:36px!important;min-width:36px!important;margin:0!important}
+ #sidebar.sidebar:hover .brand .logo .pr{display:block!important;grid-column:2;grid-row:1;font-size:25px!important;line-height:1!important;letter-spacing:.02em!important}
+ #sidebar.sidebar:hover .brand .logo .tc{display:block!important;grid-column:2;grid-row:2;font-size:10px!important;line-height:1.2!important;letter-spacing:.08em!important;margin:3px 0 0!important}
+ #sidebar.sidebar:hover .brand .brand-sub{display:block!important;font-size:9px!important;letter-spacing:.16em!important;white-space:nowrap!important;margin-left:auto!important}
+ #sidebar.sidebar:hover .ind-nav-label{display:block!important;visibility:visible!important;height:auto!important;max-height:none!important;padding:12px 10px 5px!important;font-size:9px!important;line-height:1.4!important;color:rgba(255,255,255,.55)!important}
+ #sidebar.sidebar:hover .nav-item{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;height:auto!important;min-height:40px!important;padding:10px 12px!important;margin:2px 0!important;gap:10px!important;overflow:visible!important;white-space:normal!important;font-size:13px!important;line-height:1.3!important;color:rgba(255,255,255,.82)!important;text-indent:0!important}
+ #sidebar.sidebar:hover .nav-item svg{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;margin:0 2px 0 0!important}
+ #sidebar.sidebar:hover #sync,#sidebar.sidebar:hover #who,#sidebar.sidebar:hover .sidebar-foot{display:flex!important;visibility:visible!important;opacity:1!important}
+ #sidebar.sidebar:hover #sync{font-size:11px!important;line-height:1.3!important;white-space:normal!important}
+ #sidebar.sidebar:hover #who{display:block!important;font-size:10px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+ #sidebar.sidebar:hover .sidebar-foot{flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;margin-top:10px!important}
+ #sidebar.sidebar:hover .sidebar-foot button{display:block!important;width:100%!important;min-height:36px!important;height:auto!important;padding:8px 9px!important;font-size:11px!important;line-height:1.3!important;white-space:normal!important;text-align:left!important}
 }
-
+@media (max-width:860px){
+ #sidebar.sidebar{position:sticky!important;left:auto!important;top:0!important;bottom:auto!important;width:var(--sbw)!important;min-width:0!important;max-width:84vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:18px 14px!important;z-index:auto!important}
+ #app>main,#app>#main,main#main{margin-left:0!important;width:100%!important;max-width:100%!important}
+ #sidebar .brand .logo .pr,#sidebar .brand .logo .tc,#sidebar .brand .brand-sub,#sidebar .ind-nav-label,#sidebar #sync,#sidebar #who,#sidebar .sidebar-foot{display:initial!important;visibility:visible!important}
+ #sidebar .nav-item{font-size:14.5px!important;color:rgba(255,255,255,.78)!important;text-indent:0!important}
+}
 </style>
 
 </body>
