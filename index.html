@@ -709,6 +709,32 @@ table tbody tr:hover{background:rgba(55,130,255,.075)}
 @media(hover:hover){main .card:hover,main .panel:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(0,0,0,.2)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body::before{display:none}}
 @media print{body::before{display:none!important}main,main *{animation:none!important;transition:none!important;filter:none!important}}
+
+/* ===== SIDEBAR AUTO-RECOLHÍVEL COM EXPANSÃO AO PASSAR O MOUSE ===== */
+@media (min-width:861px) and (hover:hover){
+ #app{--sidebar-mini:72px}
+ #sidebar.sidebar{
+  box-sizing:border-box!important;width:var(--sbw)!important;min-width:var(--sbw)!important;
+  flex:0 0 var(--sidebar-mini)!important;margin-right:calc(var(--sidebar-mini) - var(--sbw))!important;
+  clip-path:inset(0 calc(var(--sbw) - var(--sidebar-mini)) 0 0)!important;
+  z-index:1000!important;transition:clip-path .22s ease,box-shadow .22s ease!important;
+  box-shadow:inset -6px 0 0 var(--red)!important;
+ }
+ #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{
+  clip-path:inset(0)!important;box-shadow:12px 0 32px rgba(0,0,0,.28),inset -6px 0 0 var(--red)!important;
+ }
+ #sidebar .brand{height:54px;min-height:54px;margin:4px 0 14px;padding:0 0 10px;overflow:hidden;justify-content:center}
+ #sidebar .brand .ind-brand-tag,#sidebar .brand .brand-sub{display:none!important}
+ #sidebar .brand .logo{font-size:25px;min-width:var(--sbw)}
+ #sidebar .ind-nav-label{opacity:0;white-space:nowrap}
+ #sidebar .nav-item{width:calc(var(--sbw) - 28px);min-width:calc(var(--sbw) - 28px);white-space:nowrap;overflow:hidden}
+ #sidebar .nav-item svg{margin-right:9px!important}
+ #sidebar .sidebar-foot{min-width:calc(var(--sbw) - 28px)}
+}
+@media (max-width:860px){
+ #sidebar.sidebar{clip-path:none!important;margin-right:0!important}
+}
+
 /* ===== FIM MOTION PACK ===== */
 
 
