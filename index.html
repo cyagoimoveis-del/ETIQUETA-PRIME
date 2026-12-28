@@ -1040,6 +1040,79 @@ tbody tr:hover{background:#242C29!important}
   .scanner-camera-frame{max-width:100%}
 }
 </style>
+
+<style id="premium-motion">
+/* Microinterações premium — camada visual, sem alterar a lógica do sistema */
+:root { scroll-behavior: smooth; }
+.btn, button, .nav-item, .fab-scan, .btn-ghost, .btn-accent, .btn-danger {
+  transition: transform .2s ease, box-shadow .22s ease, background-color .22s ease,
+              border-color .22s ease, color .22s ease, opacity .22s ease;
+}
+.btn:hover, button:hover, .fab-scan:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(20, 54, 105, .16);
+}
+.btn:active, button:active, .fab-scan:active {
+  transform: translateY(0) scale(.97);
+}
+.nav-item { position: relative; overflow: hidden; }
+.nav-item::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px;
+  height: 2px; border-radius: 2px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; opacity: .55;
+  transition: transform .22s ease;
+}
+.nav-item:hover::after, .nav-item.active::after { transform: scaleX(1); }
+.panel, .dash-kpi, .auth-box, .modal, .model-stage, .model-properties,
+.report-hero, .report-kpis {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+.panel:hover, .dash-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(15, 35, 65, .10);
+}
+.field, input, select, textarea {
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.field:focus-within, input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 3px rgba(49, 111, 220, .13);
+}
+.badge { transition: transform .18s ease, filter .18s ease; }
+.badge:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.toast { animation: epToastIn .28s cubic-bezier(.2,.8,.2,1) both; }
+.modal-bg { animation: epFadeIn .18s ease both; }
+.modal { animation: epModalIn .24s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes epFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes epModalIn {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes epToastIn {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes epSoftEnter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dash-kpi { animation: epSoftEnter .42s ease both; }
+.dash-kpi:nth-child(2) { animation-delay: .05s; }
+.dash-kpi:nth-child(3) { animation-delay: .10s; }
+.dash-kpi:nth-child(4) { animation-delay: .15s; }
+.panel { animation: epSoftEnter .38s ease both; }
+@media (hover: none) {
+  .panel:hover, .dash-kpi:hover, .btn:hover, button:hover, .fab-scan:hover { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <div id="auth" class="auth">
