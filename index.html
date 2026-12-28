@@ -3809,5 +3809,62 @@ main{min-width:0!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
 </style>
 
+
+<style id="ep-remove-white-dark">
+/* Escurece os últimos componentes claros que sobraram no modo noturno */
+:root[data-theme="dark"] #main,
+:root[data-theme="dark"] #main .panel,
+:root[data-theme="dark"] #main .card,
+:root[data-theme="dark"] #main .dash-kpi,
+:root[data-theme="dark"] #main .dash-chart,
+:root[data-theme="dark"] #main .dash-panel,
+:root[data-theme="dark"] #main .sheet-summary-item,
+:root[data-theme="dark"] #main .report-hero,
+:root[data-theme="dark"] #main .model-top,
+:root[data-theme="dark"] #main .word-ribbon,
+:root[data-theme="dark"] #main .word-tabs,
+:root[data-theme="dark"] #main .model-tools,
+:root[data-theme="dark"] #main .model-properties,
+:root[data-theme="dark"] #main .model-stage,
+:root[data-theme="dark"] #main .sheet-table-panel,
+:root[data-theme="dark"] #main .preview-wrap,
+:root[data-theme="dark"] #main .table-wrap,
+:root[data-theme="dark"] #main .dash-table-wrap,
+:root[data-theme="dark"] #main .filters,
+:root[data-theme="dark"] #main .field,
+:root[data-theme="dark"] #main .modal-box{
+ background-color:#111827!important;color:#E8EDF5!important;border-color:#2B3B50!important;
+}
+:root[data-theme="dark"] #main .dash-kpi *,
+:root[data-theme="dark"] #main .card *,
+:root[data-theme="dark"] #main .panel *{border-color:#2B3B50}
+:root[data-theme="dark"] #main .dash-kpi strong,
+:root[data-theme="dark"] #main .dash-kpi .kpi-value,
+:root[data-theme="dark"] #main h1,
+:root[data-theme="dark"] #main h2,
+:root[data-theme="dark"] #main h3,
+:root[data-theme="dark"] #main label{color:#E8EDF5}
+:root[data-theme="dark"] #main input:not([type="checkbox"]):not([type="range"]),
+:root[data-theme="dark"] #main select,
+:root[data-theme="dark"] #main textarea{background:#0B1220!important;color:#E8EDF5!important;border-color:#34445B!important}
+:root[data-theme="dark"] #main .label-card{background:#172338!important;color:#F1F5F9!important;border:1px solid #34445B!important}
+:root[data-theme="dark"] #main .label-card .lc-top,
+:root[data-theme="dark"] #main .label-card .lc-bar{background:#F8FAFC!important;color:#111827!important}
+:root[data-theme="dark"] #main .label-card .lc-top *{color:#111827!important}
+:root[data-theme="dark"] #main .model-canvas-wrap{background:#0B1220!important}
+:root[data-theme="dark"] #main .model-canvas-wrap svg{background:#172338!important}
+:root[data-theme="dark"] #main .pg{background:#172338!important}
+:root[data-theme="dark"] #main .btn-ghost{background:#1B2A40!important;color:#E8EDF5!important;border-color:#3A4D67!important}
+:root[data-theme="dark"] #main table th{background:#1B2A40!important;color:#E8EDF5!important}
+:root[data-theme="dark"] #main table td{background:#111827!important;color:#DCE6F3!important}
+:root[data-theme="dark"] #main .empty,
+:root[data-theme="dark"] #main small{color:#A9B8CB}
+@media print{
+ :root[data-theme="dark"] #main .label-card,
+ :root[data-theme="dark"] #main .label-card .lc-top,
+ :root[data-theme="dark"] #main .label-card .lc-bar,
+ :root[data-theme="dark"] #main .pg{background:#fff!important;color:#000!important}
+}
+</style>
 </body>
 </html>
