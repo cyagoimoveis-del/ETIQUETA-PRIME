@@ -3303,6 +3303,60 @@ input::placeholder,textarea::placeholder{color:#73869D}
  .model-tools>button span{flex-basis:32px!important;width:32px!important;height:32px!important;font-size:20px!important}
 }
 
+
+/* ===== PAINEL: CORRIGIR SOBREPOSIÇÃO DOS TÍTULOS E NÚMEROS ===== */
+#main .dash-kpis{align-items:stretch;gap:14px;margin-bottom:16px}
+#main .dash-kpi{
+ position:relative!important;display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:flex-start!important;
+ gap:0!important;min-width:0!important;min-height:150px!important;
+ padding:19px 20px 17px!important;text-align:left!important;
+ overflow:hidden!important;border-radius:14px!important;
+}
+#main .dash-kpi .kpi-icon{
+ position:absolute!important;top:17px!important;right:17px!important;
+ display:grid!important;place-items:center!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+ border-radius:11px!important;font-size:20px!important;
+}
+#main .dash-kpi .kpi-label{
+ display:block!important;position:relative!important;
+ width:calc(100% - 48px)!important;min-height:34px!important;
+ margin:0 0 10px!important;padding:0!important;
+ font-size:12px!important;line-height:1.4!important;
+ font-weight:650!important;letter-spacing:0!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ color:#B8C9D9!important;
+}
+#main .dash-kpi strong{
+ display:block!important;position:relative!important;
+ margin:0 0 5px!important;padding:0!important;
+ font-size:32px!important;line-height:1.12!important;
+ font-weight:800!important;letter-spacing:-.035em!important;
+ white-space:nowrap!important;color:#F4F8FC!important;
+}
+#main .dash-kpi small{
+ display:block!important;position:relative!important;
+ margin:0!important;padding:0!important;
+ font-size:11px!important;line-height:1.4!important;
+ color:#8FA5BA!important;white-space:normal!important;
+}
+#main .dash-kpi label{font-size:10px!important;line-height:1.4!important}
+#main .dash-kpi input{font-size:12px!important}
+#main .dash-extra-kpis .dash-kpi{min-height:140px!important}
+@media(max-width:860px){
+ #main .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #main .dash-kpi{min-height:142px!important;padding:15px!important}
+ #main .dash-kpi .kpi-icon{top:13px!important;right:13px!important;width:34px!important;height:34px!important;min-width:34px!important;font-size:18px!important}
+ #main .dash-kpi .kpi-label{width:calc(100% - 38px)!important;min-height:38px!important;font-size:11px!important;margin-bottom:9px!important}
+ #main .dash-kpi strong{font-size:28px!important}
+ #main .dash-kpi small{font-size:10px!important}
+}
+@media(max-width:390px){
+ #main .dash-kpis{grid-template-columns:1fr!important}
+ #main .dash-kpi{min-height:126px!important}
+}
+
 </style>
 
 </body>
