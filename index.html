@@ -4384,5 +4384,58 @@ body{background:#070d18!important;color:#eaf1fb!important}
 #sidebar .nav-item.active .ep-nav-icon{filter:drop-shadow(0 0 7px currentColor)!important;transform:scale(1.08)!important}
 #app.ep-sidebar-collapsed #sidebar .nav-item{width:48px!important;height:48px!important;min-height:48px!important;padding:0!important;margin:5px auto!important;justify-content:center!important}
 #app.ep-sidebar-collapsed #sidebar .nav-item .ep-nav-icon{width:23px!important;height:23px!important;min-width:23px!important;margin:0!important}
-</style></body>
+</style>
+<style id="ep-modelos-light-theme-fix">
+/* MEUS MODELOS — corrigir blocos/controles brancos no tema claro */
+:root[data-theme="light"] #main:has(.word-ribbon){background:#eef2f7!important;color:#172337!important}
+:root[data-theme="light"] #main:has(.word-ribbon)>.hd h1{color:#172b45!important}
+:root[data-theme="light"] #main:has(.word-ribbon)>.hd p{color:#64748b!important}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-top,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-stage{
+ background:#f8fafc!important;color:#243449!important;border:1px solid #d5deea!important;
+ box-shadow:0 2px 8px rgba(31,53,82,.07)!important
+}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-pagebar,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-tabs,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon [data-word-pane],
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties .model-selected{
+ background:#edf2f8!important;color:#334155!important;border-color:#d5deea!important
+}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools>strong,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties>strong,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools .model-tip,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-stage-head,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-stage-foot,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties .field label,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-pagebar strong,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-pagebar label{color:#52647a!important}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools>button,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools .model-upload,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties .btn,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon .btn{
+ background:#e8eef6!important;color:#243b55!important;border:1px solid #cbd7e5!important;box-shadow:none!important
+}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools>button span{background:#d7e6f5!important;color:#245b8a!important}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools>button:hover,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-tools .model-upload:hover,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon .btn:hover{background:#dce9f7!important;border-color:#9dbbd9!important}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-top select,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-top input,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-pagebar select,
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon input:not([type=checkbox]):not([type=color]):not([type=range]),
+:root[data-theme="light"] #main:has(.word-ribbon) .word-ribbon select,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties input:not([type=checkbox]),
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties select,
+:root[data-theme="light"] #main:has(.word-ribbon) .model-properties textarea{
+ background:#fff!important;color:#1e293b!important;border:1px solid #cbd5e1!important
+}
+:root[data-theme="light"] #main:has(.word-ribbon) .model-canvas-wrap{background:#e2e8f0!important;border:1px solid #d2dbe7!important}
+:root[data-theme="light"] #main:has(.word-ribbon) #m-svg{background:#fff!important;color:#111!important;box-shadow:0 5px 20px rgba(31,53,82,.18)!important}
+:root[data-theme="light"] #main:has(.word-ribbon) #m-svg rect[data-page-background]{fill:#fff!important}
+</style>
+
+</body>
 </html>
