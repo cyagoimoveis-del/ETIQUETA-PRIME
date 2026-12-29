@@ -4238,5 +4238,62 @@ body{background:#070d18!important;color:#eaf1fb!important}
  #main .np-quicklinks button>i{width:32px!important;height:32px!important}
  #main .np-metric-top i{width:37px!important;height:37px!important;min-width:37px!important}
 }
+</style>
+<style id="ep-create-layout-fix">
+/* NOVA ETIQUETA — corrigir formulário espremido e aproveitar a largura */
+#main .create-workspace{
+ width:100%!important;max-width:none!important;box-sizing:border-box!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr)!important;
+ grid-template-areas:
+ "intro intro"
+ "step1 previewtitle"
+ "fields preview"
+ "step2 preview"
+ "error preview"
+ "submit submit"!important;
+ column-gap:clamp(18px,2.5vw,34px)!important;
+ row-gap:0!important;
+ padding:clamp(18px,2.5vw,32px)!important;
+}
+#main .create-workspace>.create-intro{grid-area:intro!important;min-width:0!important}
+#main .create-workspace>.create-section-label:not(.create-location-title){grid-area:step1!important}
+#main .create-workspace>.form-grid{
+ grid-area:fields!important;width:100%!important;min-width:0!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:12px!important;align-content:start!important;
+}
+#main .create-workspace>.form-grid>.field{width:auto!important;min-width:0!important;box-sizing:border-box!important}
+#main .create-workspace>.form-grid>.field label{
+ display:block!important;white-space:normal!important;overflow-wrap:normal!important;
+ word-break:normal!important;line-height:1.35!important;min-height:0!important;
+}
+#main .create-workspace>.form-grid>.field input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#main .create-workspace>.create-location-title{grid-area:step2!important;align-self:end!important;margin:15px 0 10px!important}
+#main .create-workspace>.create-preview-heading{grid-area:previewtitle!important;min-width:0!important}
+#main .create-workspace>.preview-wrap{
+ grid-area:preview!important;width:100%!important;min-width:0!important;
+ min-height:380px!important;box-sizing:border-box!important;
+ align-self:stretch!important;margin:0!important;
+}
+#main .create-workspace>.preview-wrap .label-card{width:min(100%,360px)!important}
+#main .create-workspace>#f-err{grid-area:error!important;min-width:0!important}
+#main .create-workspace>.create-submit-row{grid-area:submit!important;min-width:0!important}
+@media(max-width:900px){
+ #main .create-workspace{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"intro" "step1" "fields" "step2" "previewtitle" "preview" "error" "submit"!important;
+  row-gap:0!important;
+ }
+ #main .create-workspace>.preview-wrap{min-height:260px!important;margin-top:10px!important}
+ #main .create-workspace>.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:560px){
+ #main .create-workspace{padding:14px!important}
+ #main .create-workspace>.form-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #main .create-workspace>.form-grid>.field{padding:12px!important}
+ #main .create-workspace>.create-submit-row{align-items:stretch!important;flex-direction:column!important}
+ #main .create-workspace>.create-submit-row .btn{width:100%!important}
+}
 </style></body>
 </html>
