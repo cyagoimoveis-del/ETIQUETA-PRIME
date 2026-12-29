@@ -1578,13 +1578,21 @@ async function abrirScanner(target='modal'){
   st.textContent='Aponte o código para dentro da moldura do leitor.';
   box.classList.remove('ok','lendo');
   box.style.aspectRatio='2/1';
-  let lido=false,ativo=true,timer=null;
+  let lido=false,ativo=true,timer=null,codigoDetectado='';
   const done=code=>{
     if(lido||!code)return;
-    lido=true;ativo=false;if(timer)clearTimeout(timer);
+    lido=true;ativo=false;codigoDetectado=String(code).trim();if(timer)clearTimeout(timer);
     box.classList.remove('lendo');box.classList.add('ok');
-    video.pause();st.textContent='✔ Código lido: '+code;navigator.vibrate?.(120);
-    setTimeout(()=>{if(!box.classList.contains('ok'))return;fecharScanner();search=code;showAllPrint=true;setView('planilha');toast('Código lido: '+code);},850);
+    video.pause();st.textContent='Código identificado: '+codigoDetectado+'. Confirme para abrir o produto.';navigator.vibrate?.(100);
+    let actions=st.parentElement.querySelector('.scan-confirm-actions');
+    if(!actions){actions=document.createElement('div');actions.className='scan-confirm-actions';st.insertAdjacentElement('afterend',actions);}
+    actions.innerHTML='<button type="button" class="btn btn-accent scan-use-code">Confirmar e localizar</button><button type="button" class="btn btn-ghost scan-read-again">Ler novamente</button>';
+    actions.querySelector('.scan-use-code').onclick=()=>{
+      const value=codigoDetectado;fecharScanner();search=value;showAllPrint=true;setView('planilha');toast('Produto localizado pelo código: '+value);
+    };
+    actions.querySelector('.scan-read-again').onclick=()=>{
+      fecharScanner();abrirScanner(target);
+    };
   };
   try{
     scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
@@ -4457,6 +4465,11 @@ body{background:#070d18!important;color:#eaf1fb!important}
 #main .ep-smart-card b{display:block;color:var(--h);font-size:13px;margin:1px 0 6px}
 #main .ep-smart-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
 @media(max-width:900px){#main .ep-smart-insights{grid-template-columns:1fr}}
+</style>
+<style id="ep-scanner-confirm">
+.scan-confirm-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}
+.scan-confirm-actions .btn{min-height:42px}
+@media(max-width:560px){.scan-confirm-actions{display:grid;grid-template-columns:1fr}.scan-confirm-actions .btn{width:100%}}
 </style>
 </body>
 </html>
