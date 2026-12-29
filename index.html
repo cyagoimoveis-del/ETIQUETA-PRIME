@@ -2064,6 +2064,17 @@ function renderDashboard(m){
   const semLocal=porLocal.find(x=>x.id==='__none__')?.total||0;
   let metaDia=20; try{metaDia=Math.max(1,parseInt(localStorage.getItem('ep-meta-diaria'))||20);}catch(e){}
   const progressoMeta=Math.min(100,Math.round(criadasHoje*100/metaDia));
+  // Indicadores inteligentes calculados a partir dos registros reais carregados.
+  const ultimos7=[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return {data:d,total:labels.filter(l=>{const x=new Date(l.criadoEm);return !isNaN(x)&&x.toDateString()===d.toDateString();}).length};});
+  const picoDia=ultimos7.reduce((a,b)=>b.total>a.total?b:a,{total:0,data:new Date()});
+  const mediaDia=ultimos7.reduce((n,x)=>n+x.total,0)/7;
+  const taxaPendencia=total?Math.round(aguardando*100/total):0;
+  const fornecedorLider=rankingFornecedores[0];
+  const insights=total?[
+    {icon:'↗',title:'Ritmo dos últimos 7 dias',desc:mediaDia.toFixed(1).replace('.',',')+' etiquetas por dia em média. '+(picoDia.total?'Melhor dia: '+picoDia.data.toLocaleDateString('pt-BR',{weekday:'long'})+' ('+picoDia.total+' cadastro(s)).':'Sem cadastros nesta semana.')},
+    {icon:'◎',title:'Fila de impressão',desc:taxaPendencia+'% da base aguarda impressão. '+(aguardando?'Priorize a fila para aumentar a taxa de conclusão.':'Nenhuma etiqueta pendente no momento.')},
+    {icon:'▦',title:'Fornecedor em destaque',desc:fornecedorLider?fornecedorLider.nome+' lidera com '+fornecedorLider.total+' etiqueta(s).':'Ainda não há fornecedores identificados.'}
+  ]:[{icon:'✦',title:'Comece sua operação',desc:'Cadastre ou importe etiquetas para liberar os indicadores inteligentes.'}];
   m.innerHTML=mobileBar('Painel')+`
   <section class="np-hero">
     <div class="np-hero-copy">
@@ -2103,6 +2114,8 @@ function renderDashboard(m){
     <div class="np-card"><div class="np-card-head"><div><span class="np-kicker">FORNECEDORES</span><h3>Mais cadastrados</h3></div><small>TOP 5</small></div>${rankingFornecedores.length?rankingFornecedores.map(f=>`<button type="button" class="np-supplier" data-supplier="${esc(f.nome)}"><span><b>${esc(f.nome)}</b><strong>${f.total}</strong></span><i><em style="width:${Math.round(f.total/maxFornecedor*100)}%"></em></i></button>`).join(''):'<div class="np-empty">Nenhum fornecedor cadastrado.</div>'}</div>
     <div class="np-card np-alert-card"><div class="np-card-head"><div><span class="np-kicker">VERIFICAÇÃO</span><h3>Integridade dos dados</h3></div><span class="np-alert-icon">!</span></div><button class="np-alert-row" data-f="duplicadas"><span><b>Códigos repetidos</b><small>Conferir registros duplicados</small></span><strong class="${codigosDuplicados.length?'np-warning':''}">${codigosDuplicados.length}</strong></button><button class="np-alert-row" data-f="sem-local"><span><b>Sem localização</b><small>Produtos sem local definido</small></span><strong class="${semLocal?'np-warning':''}">${semLocal}</strong></button><div class="np-alert-foot">Verificações automáticas da base de etiquetas.</div></div>
   </section>
+  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">05 / INTELIGÊNCIA</span><h2>Leitura automática da operação</h2></div><span class="np-date-label">Base atual</span></section>
+  <section class="ep-smart-insights">${insights.map(x=>`<article class="ep-smart-card"><span class="ep-smart-icon">${x.icon}</span><div><b>${esc(x.title)}</b><p>${esc(x.desc)}</p></div></article>`).join('')}</section>
   <section class="np-card np-recent"><div class="np-card-head"><div><span class="np-kicker">05 / ÚLTIMAS ATIVIDADES</span><h3>Etiquetas recentes</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Ver histórico ↗</button></div>${recentes.length?recentes.map(l=>`<div class="np-recent-row"><span class="np-recent-symbol">${l.status==='impressa'?'✓':'＋'}</span><div><b>${esc(l.nome)}</b><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="np-recent-state ${l.status}">${stLabel(l)}</span></div>`).join(''):'<div class="np-empty">Nenhuma etiqueta cadastrada ainda.</div>'}</section>
   <section class="np-quicklinks"><button data-go="criar"><i>＋</i><span><b>Nova etiqueta</b><small>Cadastrar produto</small></span><em>↗</em></button><button data-go="importar"><i>⇧</i><span><b>Importar arquivo</b><small>Excel ou CSV</small></span><em>↗</em></button><button data-go="planilha"><i>▦</i><span><b>Planilha</b><small>Buscar e editar</small></span><em>↗</em></button><button data-go="imprimir"><i>▧</i><span><b>Impressão</b><small>Folhas A4 e PDF</small></span><em>↗</em></button><button data-go="relatorios"><i>▥</i><span><b>Relatórios</b><small>Indicadores completos</small></span><em>↗</em></button></section>
   `;
@@ -4437,5 +4450,13 @@ body{background:#070d18!important;color:#eaf1fb!important}
 :root[data-theme="light"] #main:has(.word-ribbon) #m-svg rect[data-page-background]{fill:#fff!important}
 </style>
 
+<style id="ep-smart-insights">
+#main .ep-smart-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 22px}
+#main .ep-smart-card{display:flex;align-items:flex-start;gap:13px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(20,35,65,.06)}
+#main .ep-smart-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--accent);font-size:21px;font-weight:800}
+#main .ep-smart-card b{display:block;color:var(--h);font-size:13px;margin:1px 0 6px}
+#main .ep-smart-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+@media(max-width:900px){#main .ep-smart-insights{grid-template-columns:1fr}}
+</style>
 </body>
 </html>
