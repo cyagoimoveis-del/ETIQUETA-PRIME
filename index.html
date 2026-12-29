@@ -1782,7 +1782,7 @@ function pdfModelo(md,lista){
   itens.forEach((l,n)=>{
     const p=n%(cols*rows);if(isA4&&n)doc.addPage();else if(!isA4&&n&&!p)doc.addPage();
     const X=isA4?0:10+(p%cols)*(md.w+4),Y=isA4?0:10+Math.floor(p/cols)*(md.h+4);
-    if(md.bg&&md.bg!=='#ffffff'){doc.setFillColor(...rgb(md.bg));doc.rect(X,Y,md.w,md.h,'F');}
+    if(!isA4&&md.bg&&md.bg!=='#ffffff'){doc.setFillColor(...rgb(md.bg));doc.rect(X,Y,md.w,md.h,'F');}
     if(md.borda){doc.setDrawColor(40,40,40);doc.setLineWidth(.35);doc.rect(X,Y,md.w,md.h,'S');}
     md.els.forEach(e=>{
       const x=X+e.x,y=Y+e.y,w=e.w||0,h=e.h||0;
@@ -4187,5 +4187,11 @@ body{background:#070d18!important;color:#eaf1fb!important}
 #main:has(.word-ribbon) .model-canvas-wrap{min-height:540px!important;padding:25px!important;background:#091321!important;border:1px solid #293c55!important;border-radius:12px!important;overflow:auto!important;align-items:flex-start!important;justify-content:center!important}
 #main:has(.word-ribbon) .model-canvas-wrap svg{width:min(100%,820px)!important;max-height:none!important;background:#fff!important;box-shadow:0 8px 28px #0006!important;outline:1px solid #536780!important}
 @media(max-width:650px){#main:has(.word-ribbon){padding:14px 10px 30px!important}#main:has(.word-ribbon) .model-tools{gap:5px!important;padding:9px!important}#main:has(.word-ribbon) .model-tools>button,#main:has(.word-ribbon) .model-tools .model-upload{font-size:10px!important;padding:5px 8px!important}#main:has(.word-ribbon) .model-properties{align-items:flex-start!important;padding:9px!important}#main:has(.word-ribbon) .model-properties .field{flex:1 1 140px!important;justify-content:space-between!important}#main:has(.word-ribbon) .model-stage{padding:8px!important}#main:has(.word-ribbon) .model-canvas-wrap{min-height:400px!important;padding:8px!important}}
+</style>
+<style id="ep-a4-white-page">
+/* A folha de edição deve permanecer branca, mesmo com o site em modo escuro */
+#main:has(.word-ribbon) #m-svg{background:#fff!important;background-color:#fff!important;color:#111!important}
+#main:has(.word-ribbon) .model-canvas-wrap{background:#091321!important}
+#main:has(.word-ribbon) #m-svg rect[data-page-background]{fill:#fff!important}
 </style></body>
 </html>
