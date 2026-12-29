@@ -4332,5 +4332,41 @@ body{background:#070d18!important;color:#eaf1fb!important}
  #ep-sidebar-collapse{display:none!important}
  #app.ep-sidebar-collapsed .sidebar{width:78vw!important;max-width:280px!important}
 }
+</style>
+<style id="ep-sidebar-width-hardfix">
+@media(min-width:861px){
+ html body #app.ep-sidebar-collapsed nav#sidebar.sidebar{
+  width:66px!important;min-width:66px!important;max-width:66px!important;
+  flex:0 0 66px!important;box-sizing:border-box!important;
+  padding:12px 7px!important;overflow-x:hidden!important;
+  transition:width .22s ease,flex-basis .22s ease,padding .22s ease!important;
+ }
+ html body #app.ep-sidebar-collapsed nav#sidebar #ep-sidebar-collapse{
+  width:48px!important;min-width:48px!important;height:38px!important;
+  margin:0 auto 12px!important;padding:4px!important;
+ }
+ html body #app.ep-sidebar-collapsed nav#sidebar .nav-item{
+  width:48px!important;min-width:48px!important;max-width:48px!important;
+  height:46px!important;margin:4px auto!important;padding:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  overflow:hidden!important;border-radius:10px!important;
+ }
+ html body #app.ep-sidebar-collapsed nav#sidebar .nav-item svg{
+  display:block!important;width:19px!important;height:19px!important;
+  min-width:19px!important;margin:0!important;
+ }
+ html body #app.ep-sidebar-collapsed nav#sidebar .nav-item{
+  font-size:0!important;white-space:nowrap!important;
+ }
+ html body #app.ep-sidebar-collapsed nav#sidebar .brand,
+ html body #app.ep-sidebar-collapsed nav#sidebar .ind-nav-label,
+ html body #app.ep-sidebar-collapsed nav#sidebar .sidebar-foot,
+ html body #app.ep-sidebar-collapsed nav#sidebar .sync,
+ html body #app.ep-sidebar-collapsed nav#sidebar .who,
+ html body #app.ep-sidebar-collapsed nav#sidebar .wall,
+ html body #app.ep-sidebar-collapsed nav#sidebar .nav-group-title{display:none!important}
+ html body #app.ep-sidebar-collapsed main,
+ html body #app.ep-sidebar-collapsed #main{min-width:0!important;max-width:none!important;flex:1 1 auto!important}
+}
 </style></body>
 </html>
