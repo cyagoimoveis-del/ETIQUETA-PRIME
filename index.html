@@ -1319,6 +1319,7 @@ tbody tr:hover{background:#242C29!important}
 <div id="scan" class="scan"><div id="scan-box" class="scan-box"><video id="scan-video" playsinline muted></video><div class="scan-line"></div></div><div id="scan-st" class="scan-st"></div><button class="btn btn-accent" id="scan-close">Fechar</button></div>
 <div id="app">
   <nav class="sidebar" id="sidebar">
+    <button type="button" id="ep-sidebar-collapse" aria-label="Recolher menu lateral" title="Recolher menu lateral"><span class="ep-side-arrow">‹</span><span class="ep-side-label">Recolher menu</span></button>
     <div class="brand"><div class="ind-brand-tag">INDUSTRIAL OPERATIONS</div><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
     <div class="ind-nav-label">OPERAÇÃO</div>
     <button class="nav-item" data-view="dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="vertical-align:-3px;margin-right:9px"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Painel</button>
@@ -4294,6 +4295,42 @@ body{background:#070d18!important;color:#eaf1fb!important}
  #main .create-workspace>.form-grid>.field{padding:12px!important}
  #main .create-workspace>.create-submit-row{align-items:stretch!important;flex-direction:column!important}
  #main .create-workspace>.create-submit-row .btn{width:100%!important}
+}
+</style>
+<script id="ep-sidebar-collapse-script">
+(function(){
+ const app=document.getElementById('app'),btn=document.getElementById('ep-sidebar-collapse'),side=document.getElementById('sidebar');
+ if(!app||!btn||!side)return;
+ try{if(localStorage.getItem('ep.sidebar.collapsed')==='1'&&innerWidth>860)app.classList.add('ep-sidebar-collapsed')}catch(e){}
+ function sync(){const c=app.classList.contains('ep-sidebar-collapsed');btn.setAttribute('aria-label',c?'Expandir menu lateral':'Recolher menu lateral');btn.title=c?'Expandir menu lateral':'Recolher menu lateral';btn.querySelector('.ep-side-label').textContent=c?'Expandir menu':'Recolher menu';}
+ btn.addEventListener('click',function(){if(innerWidth<=860){side.classList.toggle('open');return;}app.classList.toggle('ep-sidebar-collapsed');try{localStorage.setItem('ep.sidebar.collapsed',app.classList.contains('ep-sidebar-collapsed')?'1':'0')}catch(e){}sync();});
+ side.querySelectorAll('.nav-item').forEach(function(n){n.title=n.textContent.trim()});
+ sync();
+})();
+</script>
+<style id="ep-sidebar-collapse-style">
+#sidebar{position:sticky}
+#ep-sidebar-collapse{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:34px;margin:0 0 8px;padding:5px 9px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(255,255,255,.07);color:#eaf2ff;font:600 11px inherit;cursor:pointer;transition:.2s}
+#ep-sidebar-collapse:hover{background:rgba(255,255,255,.15)}
+#ep-sidebar-collapse .ep-side-arrow{font-size:22px;line-height:16px}
+#app.ep-sidebar-collapsed .sidebar{width:78px!important;padding:14px 9px!important}
+#app.ep-sidebar-collapsed .sidebar .brand,
+#app.ep-sidebar-collapsed .sidebar .ind-nav-label,
+#app.ep-sidebar-collapsed .sidebar .sidebar-foot,
+#app.ep-sidebar-collapsed .sidebar .sync,
+#app.ep-sidebar-collapsed .sidebar .who,
+#app.ep-sidebar-collapsed .sidebar .wall{display:none!important}
+#app.ep-sidebar-collapsed .sidebar .nav-item{justify-content:center!important;gap:0!important;padding:13px 5px!important;font-size:0!important;min-height:44px!important}
+#app.ep-sidebar-collapsed .sidebar .nav-item svg{width:20px!important;height:20px!important;margin:0!important}
+#app.ep-sidebar-collapsed #ep-sidebar-collapse .ep-side-label{display:none}
+#app.ep-sidebar-collapsed #ep-sidebar-collapse .ep-side-arrow{transform:rotate(180deg)}
+#app.ep-sidebar-collapsed main{max-width:none!important}
+@media(min-width:861px){
+ #app.ep-sidebar-collapsed main{padding-left:clamp(20px,3vw,42px)!important;padding-right:clamp(20px,3vw,42px)!important}
+}
+@media(max-width:860px){
+ #ep-sidebar-collapse{display:none!important}
+ #app.ep-sidebar-collapsed .sidebar{width:78vw!important;max-width:280px!important}
 }
 </style></body>
 </html>
