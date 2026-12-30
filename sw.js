@@ -1,4 +1,4 @@
-const CACHE_NAME = "etiqueta-pro-shell-v2";
+const CACHE_NAME = "etiqueta-pro-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -20,7 +20,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys.filter(key => key.startsWith("etiqueta-pro-shell-") && key !== CACHE_NAME).map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -36,8 +36,9 @@ self.addEventListener("fetch", event => {
   // Navegação: tenta a versão atual online; usa a cópia local se estiver sem internet.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, {cache:"no-cache"})
         .then(response => {
+          if (!response.ok) return response;
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
           return response;

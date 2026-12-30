@@ -1318,6 +1318,7 @@ tbody tr:hover{background:#242C29!important}
 </div>
 <div id="scan" class="scan"><div id="scan-box" class="scan-box"><video id="scan-video" playsinline muted></video><div class="scan-line"></div></div><div id="scan-st" class="scan-st"></div><button class="btn btn-accent" id="scan-close">Fechar</button></div>
 <div id="app">
+  <button id="dismiss-menu" aria-label="Fechar menu"></button>
   <nav class="sidebar" id="sidebar">
     <button type="button" id="ep-sidebar-collapse" aria-label="Recolher menu lateral" title="Recolher menu lateral"><span class="ep-side-arrow">‹</span><span class="ep-side-label">Recolher menu</span></button>
     <div class="brand"><div class="ind-brand-tag">INDUSTRIAL OPERATIONS</div><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div><div class="brand-sub">ETIQUETA PRO</div></div>
@@ -1401,11 +1402,11 @@ const stLabel=l=>l.status==='impressa'?'Impressa':(l.pdfEm?'PDF gerado':'Aguarda
 function sameAsRemote(){ return labels.length===synced.size && labels.every(l=>synced.get(String(l.id))===sig(l)); }
 function setSync(st){ const e=document.getElementById('sync'); if(!e) return; e.className='sync '+st; e.textContent={db:'● Banco online',local:'○ Só neste aparelho',off:'○ Supabase não configurado',sync:'◐ Sincronizando…',err:'▲ Sem sincronizar'}[st]; }
 function refreshAfterRemote(){
-  if(view==='modelos') return;
+  if(view==='modelos'||view==='scanner'||(view==='dashboard'&&document.getElementById('d-quick-query')?.value)) return;
   if(view==='planilha'&&document.querySelector('#p-tbody [data-save]')) return;
   if(view==='criar'||view==='importar') return;
   const a=document.activeElement;
-  if(a&&a.type!=='checkbox'&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&view!=='dashboard') return;
+  if(a&&a.type!=='checkbox'&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
   render();
 }
 async function fetchAll(){
@@ -1544,15 +1545,22 @@ function criarRecorteLeitor(video){
   const sh=Math.min(video.videoHeight,h/scale);
   const sx=(video.videoWidth-sw)/2;
   const sy=(video.videoHeight-sh)/2;
+  const target=video.parentElement.querySelector('.scanner-target');
+  const crop=target?.getBoundingClientRect(),rect=video.getBoundingClientRect();
+  const x=crop?(crop.left-rect.left)/rect.width:0;
+  const y=crop?(crop.top-rect.top)/rect.height:0;
+  const width=crop?sw*crop.width/rect.width:sw;
+  const height=crop?sh*crop.height/rect.height:sh;
   const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(sw));
-  canvas.height=Math.max(1,Math.round(sh));
+  canvas.width=Math.max(1,Math.round(width));
+  canvas.height=Math.max(1,Math.round(height));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+  ctx.drawImage(video,sx+x*sw,sy+y*sh,width,height,0,0,canvas.width,canvas.height);
   return canvas;
 }
-let scanTarget='modal';
+let scanTarget='modal',scanStop=null,scanStream=null;
 function fecharScanner(){
+  document.querySelectorAll('.scan-confirm-actions').forEach(el=>el.remove());
   const inlineBox=document.getElementById('scan-inline-box');
   const modalBox=document.getElementById('scan-box');
   [inlineBox,modalBox].forEach(x=>x?.classList.remove('lendo','ok'));
@@ -1565,7 +1573,7 @@ function fecharScanner(){
   const status=document.getElementById('scan-inline-st'); if(status&&view==='scanner')status.textContent='Câmera desligada.';
 }
 async function abrirScanner(target='modal'){
-  if(typeof scanStream!=='undefined'&&scanStream)fecharScanner();
+  fecharScanner();
   scanTarget=target;
   const inline=target==='inline';
   const modal=document.getElementById('scan');
@@ -1579,8 +1587,9 @@ async function abrirScanner(target='modal'){
   box.classList.remove('ok','lendo');
   box.style.aspectRatio='2/1';
   let lido=false,ativo=true,timer=null,codigoDetectado='';
+  scanStop=()=>{ativo=false;if(timer)clearTimeout(timer);};
   const done=code=>{
-    if(lido||!code)return;
+    if(!ativo||lido||!code)return;
     lido=true;ativo=false;codigoDetectado=String(code).trim();if(timer)clearTimeout(timer);
     box.classList.remove('lendo');box.classList.add('ok');
     video.pause();st.textContent='Código identificado: '+codigoDetectado+'. Confirme para abrir o produto.';navigator.vibrate?.(100);
@@ -1588,22 +1597,25 @@ async function abrirScanner(target='modal'){
     if(!actions){actions=document.createElement('div');actions.className='scan-confirm-actions';st.insertAdjacentElement('afterend',actions);}
     actions.innerHTML='<button type="button" class="btn btn-accent scan-use-code">Confirmar e localizar</button><button type="button" class="btn btn-ghost scan-read-again">Ler novamente</button>';
     actions.querySelector('.scan-use-code').onclick=()=>{
-      const value=codigoDetectado;fecharScanner();search=value;showAllPrint=true;setView('planilha');toast('Produto localizado pelo código: '+value);
+      const value=codigoDetectado;fecharScanner();fornFilter=locFilter='';search=value;showAllPrint=true;setView('planilha');toast('Produto localizado pelo código: '+value);
     };
     actions.querySelector('.scan-read-again').onclick=()=>{
       fecharScanner();abrirScanner(target);
     };
   };
   try{
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=scanStream;await video.play();
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(!ativo){stream.getTracks().forEach(t=>t.stop());return;}
+    scanStream=stream;
+    video.srcObject=stream;await video.play();
+    if(!ativo)return;
     box.classList.add('lendo');
     st.textContent='Leitura ativa somente dentro da moldura.';
     const useNative='BarcodeDetector'in window;
     let detector=null,reader=null;
     if(useNative){detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});}
     else{st.textContent='Carregando leitor…';await carregarZXing();reader=new ZXing.BrowserMultiFormatReader();}
-    scanStop=()=>{ativo=false;if(timer)clearTimeout(timer);};
+
     const tick=async()=>{
       if(!ativo||lido||(inline?view!=='scanner':!modal.classList.contains('show')))return;
       try{
@@ -1617,6 +1629,7 @@ async function abrirScanner(target='modal'){
     };
     tick();
   }catch(e){
+    if(!ativo)return; fecharScanner(); if(!inline)modal.classList.add('show');
     st.textContent='Não foi possível abrir a câmera. Verifique a permissão do navegador e tente novamente.';
     if(inline){const start=document.getElementById('scan-inline-start');if(start)start.disabled=false;const stop=document.getElementById('scan-inline-stop');if(stop)stop.disabled=true;}
   }
@@ -1672,7 +1685,7 @@ function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).sl
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ep-view]');if(b)setView(b.dataset.epView);});
 document.getElementById('ep-bottom-more')?.addEventListener('click',()=>document.getElementById('sidebar')?.classList.add('open'));
-function setView(v){ try{ if(view==='scanner'&&v!=='scanner'&&typeof scanStream!=='undefined'&&scanStream)fecharScanner(); stFilter=''; view=v; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.querySelectorAll('[data-ep-view]').forEach(b=>b.classList.toggle('active',b.dataset.epView===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
+function setView(v,status=''){ try{ if(view==='scanner')fecharScanner(); stFilter=status; view=v; document.getElementById('main').scrollTop=0; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.querySelectorAll('[data-ep-view]').forEach(b=>b.classList.toggle('active',b.dataset.epView===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
 
 function confirmModal(title, msg, onYes){
@@ -1704,13 +1717,30 @@ function mobileBar(title){
 function wireHam(){ const b=document.getElementById('ham-btn'); if(b) b.onclick=()=>document.getElementById('sidebar').classList.add('open'); }
 
 let selP=new Set();
-function grafico(periodo=7){
-  const dias=[...Array(periodo)].map((_,i)=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-periodo+1+i); return d; });
-  const n=dias.map(d=>labels.filter(l=>{const x=new Date(l.criadoEm);return !isNaN(x)&&x.toDateString()===d.toDateString();}).length), max=Math.max(1,...n);
-  const imp=labels.filter(l=>l.status==='impressa').length, pct=labels.length?Math.round(imp*100/labels.length):0;
-  const largura=periodo===7?'flex:1;':'width:calc(100% / '+periodo+');flex:none;';
-  return `<div class="dash-chart-bars" style="display:flex;gap:5px;align-items:flex-end;height:132px;overflow:hidden">${n.map((v,i)=>`<div style="${largura}min-width:0;text-align:center;font-size:10px">${v}<div title="${v} etiqueta(s)" style="height:${Math.max(v?4:2,v*88/max)}px;background:var(--accent);border-radius:4px 4px 0 0;margin:3px auto 5px;width:78%;opacity:${v?1:.28}"></div><span>${periodo===7?dias[i].getDate()+'/'+(dias[i].getMonth()+1):dias[i].getDate()}</span></div>`).join('')}</div>
-  <p style="margin:12px 0 4px">${pct}% das etiquetas já impressas no total</p><progress value="${pct}" max="100" style="width:100%"></progress>`;
+let periodoPainel=7;
+function grafico(periodo){
+  const dias=Array.from({length:periodo},(_,i)=>{
+    const d=new Date();d.setDate(d.getDate()-periodo+1+i);return d;
+  });
+  const serie=new Map(dias.map(d=>[d.toDateString(),0]));
+  for(const l of labels){
+    const k=new Date(l.criadoEm).toDateString();
+    if(serie.has(k))serie.set(k,serie.get(k)+1);
+  }
+  const n=[...serie.values()],max=Math.max(1,...n),soma=n.reduce((a,b)=>a+b,0);
+  const pontos=n.map((v,i)=>[6+i*588/(periodo-1),132-v*122/max]);
+  const linha=pontos.map(p=>p.join(',')).join(' ');
+  const data=i=>dias[i].toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  return `<div class="trend"><div><b>${soma} cadastros</b> · média de ${(soma/periodo).toFixed(1).replace('.',',')} por dia</div>
+    <svg viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="volume" x2="0" y2="1"><stop stop-color="#369bff" stop-opacity=".55"/><stop offset="1" stop-color="#369bff" stop-opacity=".02"/></linearGradient></defs>
+      <path d="M0 10H600M0 71H600M0 132H600" stroke="currentColor" opacity=".22" stroke-dasharray="5 5"/>
+      <polygon points="6,132 ${linha} 594,132" fill="url(#volume)"/>
+      <polyline points="${linha}" stroke="#389aff" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <div class="dates"><span>${data(0)}</span><span>${data(Math.floor(periodo/2))}</span><span>${data(periodo-1)}</span></div>
+    <input type="range" min="0" max="${periodo-1}" value="${periodo-1}" aria-label="Consultar dia do gráfico">
+    <output>${n.map((v,i)=>`<span ${i===periodo-1?'':'hidden'}>${data(i)} · ${v} cadastro${v===1?'':'s'}</span>`).join('')}</output></div>`;
 }
 
 async function renderHistorico(m){
@@ -2058,7 +2088,12 @@ function renderDashboard(m){
   const pct=total?Math.round(impressas*100/total):0;
   const recentes=[...labels].sort((a,b)=>new Date(b.criadoEm)-new Date(a.criadoEm)).slice(0,7);
   const pendentes=labels.filter(l=>l.status!=='impressa').slice(0,5);
-  const rankingFornecedores=fornecedores().map(nome=>({nome,total:labels.filter(l=>(l.fornecedor||'').trim()===nome).length})).sort((a,b)=>b.total-a.total).slice(0,5);
+  const counts=new Map();
+  for(const l of labels){
+    const key=(l.fornecedor||'').trim();
+    if(key) counts.set(key,(counts.get(key)||0)+1);
+  }
+  const rankingFornecedores=Array.from(counts,([nome,total])=>({nome,total})).sort((a,b)=>b.total-a.total).slice(0,5);
   const maxFornecedor=Math.max(1,...rankingFornecedores.map(x=>x.total));
   const porLocal=[{id:'1',nome:locLabel('1')||'Andar de baixo'},{id:'2',nome:locLabel('2')||'Andar de cima'},{id:'__none__',nome:'Sem local definido'}].map(x=>({...x,total:labels.filter(l=>x.id==='__none__'?!(l.localizacao==='1'||l.localizacao==='2'):l.localizacao===x.id).length}));
   const inicioSemana=new Date(); inicioSemana.setHours(0,0,0,0); inicioSemana.setDate(inicioSemana.getDate()-6);
@@ -2084,58 +2119,41 @@ function renderDashboard(m){
     {icon:'▦',title:'Fornecedor em destaque',desc:fornecedorLider?fornecedorLider.nome+' lidera com '+fornecedorLider.total+' etiqueta(s).':'Ainda não há fornecedores identificados.'}
   ]:[{icon:'✦',title:'Comece sua operação',desc:'Cadastre ou importe etiquetas para liberar os indicadores inteligentes.'}];
   m.innerHTML=mobileBar('Painel')+`
-  <section class="np-hero">
-    <div class="np-hero-copy">
-      <div class="np-overline"><i></i> PRIME TRUCK CENTER <span>／</span> CENTRAL DE OPERAÇÕES</div>
-      <h1>Olá! <em>Vamos produzir.</em></h1>
-      <p>Visão geral da etiquetagem, impressão e organização do estoque.</p>
-      <div class="np-hero-actions"><button class="btn btn-accent" id="d-nova">＋ Nova etiqueta</button><button class="btn btn-ghost" id="d-sheet">Consultar estoque <b>↗</b></button></div>
-      <form class="np-search" id="d-quick-search" role="search"><span>⌕</span><input id="d-quick-query" type="search" placeholder="Buscar produto, código ou fornecedor..." autocomplete="off" aria-label="Buscar produto, código ou fornecedor"><button type="submit">Buscar <b>→</b></button></form>
-    </div>
-    <div class="np-hero-art"><div class="np-orbit np-orbit-one"></div><div class="np-orbit np-orbit-two"></div><div class="np-art-core"><b>PTC</b><span>ETIQUETA<br>PRO</span><small>INVENTORY CONTROL</small></div><div class="np-art-tag">● SISTEMA ONLINE</div></div>
-  </section>
-  ${backupBanner()}
-  <section class="np-section-head"><div><span class="np-kicker">01 / INDICADORES</span><h2>Visão geral</h2></div><div class="np-live"><i></i> Dados atualizados</div></section>
+  <header class="desk">
+    <div><small>PRIME TRUCK CENTER</small><h1>Painel de etiquetas</h1></div>
+    <div class="desk-tools"><button class="btn btn-ghost" id="d-sheet">Ver planilha</button><button class="btn btn-accent" id="d-nova">＋ Nova etiqueta</button></div>
+    <form id="d-quick-search" role="search"><input id="d-quick-query" type="search" placeholder="Produto, código ou fornecedor" aria-label="Buscar na planilha"><button class="btn btn-ghost">Buscar →</button></form>
+  </header>
   <section class="np-metrics">
     <button class="np-metric np-metric-main" data-f="todas"><span class="np-metric-top"><i>▤</i><small>BASE TOTAL</small></span><strong>${total.toLocaleString('pt-BR')}</strong><span class="np-metric-foot">Etiquetas cadastradas <b>↗</b></span></button>
     <button class="np-metric" data-f="aguardando"><span class="np-metric-top"><i>◷</i><small>EM ABERTO</small></span><strong>${aguardando.toLocaleString('pt-BR')}</strong><span class="np-metric-foot">Na fila de impressão <b>↗</b></span></button>
     <button class="np-metric" data-f="impressa"><span class="np-metric-top"><i>✓</i><small>CONCLUÍDAS</small></span><strong>${impressas.toLocaleString('pt-BR')}</strong><span class="np-metric-foot">${pct}% do total impresso <b>↗</b></span></button>
     <button class="np-metric" data-f="pdf"><span class="np-metric-top"><i>▧</i><small>DOCUMENTOS</small></span><strong>${pdfPend.toLocaleString('pt-BR')}</strong><span class="np-metric-foot">PDFs gerados pendentes <b>↗</b></span></button>
   </section>
-  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">02 / PRODUÇÃO</span><h2>Desempenho operacional</h2></div><span class="np-date-label">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</span></section>
   <section class="np-main-grid">
-    <div class="np-card np-progress-card"><div class="np-card-head"><div><span class="np-kicker">TAXA DE CONCLUSÃO</span><h3>Progresso das impressões</h3></div><div class="np-percent">${pct}<small>%</small></div></div>
-      <div class="np-progress-track"><i style="width:${pct}%"></i></div><div class="np-progress-labels"><span><i class="np-dot-done"></i>${impressas} impressas</span><span><i class="np-dot-wait"></i>${aguardando} aguardando</span></div>
-      <div class="np-stats-row"><div><strong>${criadasHoje}</strong><small>Criadas hoje</small></div><div><strong>${fornecedoresAtivos}</strong><small>Fornecedores</small></div><div><strong>${labels.reduce((n,l)=>n+(Number(l.quantidade)||0),0).toLocaleString('pt-BR')}</strong><small>Unidades</small></div></div>
-    </div>
-    <div class="np-card np-chart-card"><div class="np-card-head"><div><span class="np-kicker">VOLUME DE CADASTROS</span><h3>Ritmo de produção</h3></div><select id="d-chart-period" aria-label="Período do gráfico"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></div><div id="d-chart-content">${grafico(7)}</div></div>
-  </section>
-  <section class="ep-analytics-grid">
-    <article class="ep-analytics-card ep-week-card">
-      <div class="ep-analytics-head"><div><span class="np-kicker">ANÁLISE DE PRODUÇÃO</span><h3>Cadastros por dia</h3></div><span class="ep-analytics-tag">7 DIAS</span></div>
-      <div class="ep-week-bars">${ultimos7.map(d=>{const max=Math.max(1,...ultimos7.map(x=>x.total));return '<div class="ep-week-col"><b>'+d.total+'</b><i style="--bar:'+Math.max(5,Math.round(d.total/max*100))+'%"></i><small>'+['D','S','T','Q','Q','S','S'][d.data.getDay()]+'</small></div>';}).join('')}</div>
-      <div class="ep-analytics-foot"><span>Média diária</span><strong>${mediaDia.toFixed(1).replace('.',',')} etiquetas</strong></div>
-    </article>
+    <div class="np-card np-chart-card"><div class="np-card-head"><div><span class="np-kicker">VOLUME DE CADASTROS</span><h3>Ritmo de produção</h3></div><select id="d-chart-period" aria-label="Período do gráfico"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></div><div id="d-chart-content">${grafico(periodoPainel)}</div></div>
     <article class="ep-analytics-card ep-status-card">
-      <div class="ep-analytics-head"><div><span class="np-kicker">VISÃO DO ESTOQUE</span><h3>Status das etiquetas</h3></div><span class="ep-analytics-tag">AGORA</span></div>
+      <div class="ep-analytics-head"><div><span class="np-kicker">STATUS</span><h3>Impressão</h3></div><span class="ep-analytics-tag">${pct}% impressas</span></div>
       <div class="ep-status-visual"><div class="ep-status-donut" style="--done:${pct}%;--wait:${total?Math.round(aguardando*100/total):0}%"><div><strong>${total}</strong><small>TOTAL</small></div></div><div class="ep-status-legend"><span><i class="done"></i><b>${impressas}</b> Impressas</span><span><i class="wait"></i><b>${aguardando}</b> Aguardando</span><span><i class="other"></i><b>${Math.max(0,total-impressas-aguardando)}</b> Outros</span></div></div>
     </article>
   </section>
+  <div class="strip"><span><b>${criadasHoje}</b> criadas hoje</span><span><b>${fornecedoresAtivos}</b> fornecedores</span><span><b>${labels.reduce((n,l)=>n+Number(l.quantidade||0),0)}</b> unidades</span></div>
+  ${backupBanner()}
   <section class="np-lower-grid">
-    <div class="np-card np-queue"><div class="np-card-head"><div><span class="np-kicker">03 / ACOMPANHAMENTO</span><h3>Fila de impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Abrir fila ↗</button></div>
+    <div class="np-card np-queue"><div class="np-card-head"><div><span class="np-kicker">ACOMPANHAMENTO</span><h3>Fila de impressão</h3></div><button class="btn btn-ghost btn-sm" id="d-print">Abrir fila ↗</button></div>
       ${pendentes.length?`<div class="np-queue-list">${pendentes.map(l=>`<div class="np-queue-item"><div class="np-queue-icon">▤</div><div class="np-queue-info"><b>${esc(l.nome)}</b><small>${esc(l.codigo)} · ${esc(l.fornecedor||'Sem fornecedor')}</small></div><span class="np-status">AGUARDANDO</span></div>`).join('')}</div>`:'<div class="np-empty">✓ Tudo em dia! Não há etiquetas aguardando impressão.</div>'}
     </div>
     <div class="np-card np-target"><div class="np-card-head"><div><span class="np-kicker">META DIÁRIA</span><h3>Objetivo de produção</h3></div><span class="np-target-icon">◎</span></div><div class="np-target-numbers"><strong>${criadasHoje}</strong><span>/ ${metaDia} etiquetas</span></div><div class="np-progress-track"><i style="width:${progressoMeta}%"></i></div><div class="np-target-foot"><span>${progressoMeta}% alcançado</span><label>Meta <input id="d-meta" type="number" min="1" max="999" value="${metaDia}"></label></div><div class="np-target-note">${diferencaSemana>=0?'▲':'▼'} ${Math.abs(diferencaSemana)} em relação à semana anterior</div></div>
   </section>
-  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">04 / CONTROLE DO ESTOQUE</span><h2>Distribuição e alertas</h2></div></section>
+  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">ESTOQUE</span><h2>Distribuição e alertas</h2></div></section>
   <section class="np-bottom-grid">
     <div class="np-card"><div class="np-card-head"><div><span class="np-kicker">ARMAZENAMENTO</span><h3>Por localização</h3></div></div>${porLocal.map(x=>`<button type="button" class="np-location" data-location="${x.id}"><span><b>${esc(x.nome)}</b><small>Ver etiquetas deste local</small></span><strong>${x.total}</strong></button>`).join('')}</div>
     <div class="np-card"><div class="np-card-head"><div><span class="np-kicker">FORNECEDORES</span><h3>Mais cadastrados</h3></div><small>TOP 5</small></div>${rankingFornecedores.length?rankingFornecedores.map(f=>`<button type="button" class="np-supplier" data-supplier="${esc(f.nome)}"><span><b>${esc(f.nome)}</b><strong>${f.total}</strong></span><i><em style="width:${Math.round(f.total/maxFornecedor*100)}%"></em></i></button>`).join(''):'<div class="np-empty">Nenhum fornecedor cadastrado.</div>'}</div>
     <div class="np-card np-alert-card"><div class="np-card-head"><div><span class="np-kicker">VERIFICAÇÃO</span><h3>Integridade dos dados</h3></div><span class="np-alert-icon">!</span></div><button class="np-alert-row" data-f="duplicadas"><span><b>Códigos repetidos</b><small>Conferir registros duplicados</small></span><strong class="${codigosDuplicados.length?'np-warning':''}">${codigosDuplicados.length}</strong></button><button class="np-alert-row" data-f="sem-local"><span><b>Sem localização</b><small>Produtos sem local definido</small></span><strong class="${semLocal?'np-warning':''}">${semLocal}</strong></button><div class="np-alert-foot">Verificações automáticas da base de etiquetas.</div></div>
   </section>
-  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">05 / INTELIGÊNCIA</span><h2>Leitura automática da operação</h2></div><span class="np-date-label">Base atual</span></section>
+  <section class="np-section-head np-section-spaced"><div><span class="np-kicker">RESUMO</span><h2>Leitura automática da operação</h2></div><span class="np-date-label">Base atual</span></section>
   <section class="ep-smart-insights">${insights.map(x=>`<article class="ep-smart-card"><span class="ep-smart-icon">${x.icon}</span><div><b>${esc(x.title)}</b><p>${esc(x.desc)}</p></div></article>`).join('')}</section>
-  <section class="np-card np-recent"><div class="np-card-head"><div><span class="np-kicker">05 / ÚLTIMAS ATIVIDADES</span><h3>Etiquetas recentes</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Ver histórico ↗</button></div>${recentes.length?recentes.map(l=>`<div class="np-recent-row"><span class="np-recent-symbol">${l.status==='impressa'?'✓':'＋'}</span><div><b>${esc(l.nome)}</b><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="np-recent-state ${l.status}">${stLabel(l)}</span></div>`).join(''):'<div class="np-empty">Nenhuma etiqueta cadastrada ainda.</div>'}</section>
+  <section class="np-card np-recent"><div class="np-card-head"><div><span class="np-kicker">ÚLTIMAS ATIVIDADES</span><h3>Etiquetas recentes</h3></div><button class="btn btn-ghost btn-sm" id="d-history">Ver histórico ↗</button></div>${recentes.length?recentes.map(l=>`<div class="np-recent-row"><span class="np-recent-symbol">${l.status==='impressa'?'✓':'＋'}</span><div><b>${esc(l.nome)}</b><small>${esc(l.codigo)} · ${fmtDate(l.criadoEm)}</small></div><span class="np-recent-state ${l.status}">${stLabel(l)}</span></div>`).join(''):'<div class="np-empty">Nenhuma etiqueta cadastrada ainda.</div>'}</section>
   <section class="np-quicklinks"><button data-go="criar"><i>＋</i><span><b>Nova etiqueta</b><small>Cadastrar produto</small></span><em>↗</em></button><button data-go="importar"><i>⇧</i><span><b>Importar arquivo</b><small>Excel ou CSV</small></span><em>↗</em></button><button data-go="planilha"><i>▦</i><span><b>Planilha</b><small>Buscar e editar</small></span><em>↗</em></button><button data-go="imprimir"><i>▧</i><span><b>Impressão</b><small>Folhas A4 e PDF</small></span><em>↗</em></button><button data-go="relatorios"><i>▥</i><span><b>Relatórios</b><small>Indicadores completos</small></span><em>↗</em></button></section>
   `;
 
@@ -2144,19 +2162,24 @@ function renderDashboard(m){
   m.querySelector('#d-nova').onclick=()=>setView('criar');
   m.querySelector('#d-sheet').onclick=()=>setView('planilha');
   const quickForm=m.querySelector('#d-quick-search'),quickInput=m.querySelector('#d-quick-query');
-  quickForm.onsubmit=e=>{e.preventDefault();search=quickInput.value.trim();fornFilter='';locFilter='';stFilter='';setView('planilha');};
+  quickForm.onsubmit=e=>{e.preventDefault();showAllPrint=true;search=quickInput.value.trim();fornFilter='';locFilter='';stFilter='';setView('planilha');};
   const chartPeriod=m.querySelector('#d-chart-period'),chartContent=m.querySelector('#d-chart-content');
-  chartPeriod.onchange=()=>{chartContent.innerHTML=grafico(Number(chartPeriod.value)||7);};
+  chartPeriod.value=String(periodoPainel);
+  chartPeriod.onchange=()=>{periodoPainel=Number(chartPeriod.value);chartContent.innerHTML=grafico(periodoPainel);};
+  chartContent.oninput=e=>{
+    const out=chartContent.querySelector('output');
+    [...out.children].forEach((el,i)=>el.hidden=i!==Number(e.target.value));
+  };
   m.querySelector('#d-print').onclick=()=>setView('imprimir');
   m.querySelector('#d-history').onclick=()=>setView('historico');
   m.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>setView(c.dataset.go));
-  m.querySelectorAll('[data-supplier]').forEach(c=>c.onclick=()=>{search='';fornFilter=c.dataset.supplier;locFilter='';stFilter='';setView('planilha');});
-  m.querySelectorAll('[data-location]').forEach(c=>c.onclick=()=>{search='';fornFilter='';locFilter=c.dataset.location;stFilter='';setView('planilha');});
+  m.querySelectorAll('[data-supplier]').forEach(c=>c.onclick=()=>{search='';showAllPrint=true;fornFilter=c.dataset.supplier;locFilter='';stFilter='';setView('planilha');});
+  m.querySelectorAll('[data-location]').forEach(c=>c.onclick=()=>{search='';fornFilter='';showAllPrint=true;locFilter=c.dataset.location;stFilter='';setView('planilha');});
   const metaInput=m.querySelector('#d-meta'); metaInput.onchange=()=>{const v=Math.max(1,Math.min(999,parseInt(metaInput.value)||20));try{localStorage.setItem('ep-meta-diaria',String(v));}catch(e){}renderDashboard(m);};
-  m.querySelectorAll('.dash-kpi').forEach(c=>c.onclick=()=>{
+  m.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{
     if(c.dataset.f==='duplicadas'){const codes=codigosDuplicados.map(([c])=>c);toast(codes.length?'Códigos repetidos: '+codes.slice(0,8).join(', '):'Nenhum código duplicado encontrado.');return;}
     if(c.dataset.f==='sem-local'){search='';fornFilter='';locFilter='__none__';stFilter='';showAllPrint=true;setView('planilha');return;}
-    search='';fornFilter='';locFilter='';showAllPrint=true;stFilter=c.dataset.f==='todas'?'':c.dataset.f;setView('planilha');
+    search='';fornFilter='';locFilter='';showAllPrint=true;setView('planilha',c.dataset.f==='todas'?'':c.dataset.f);
   });
 }
 function renderCriar(m){
@@ -2262,7 +2285,7 @@ function renderPlanilha(m){
     if(stFilter==='aguardando' && l.status==='impressa') return false;
     if(stFilter==='pdf' && (l.status==='impressa'||!l.pdfEm)) return false;
     if(fornFilter==='__none__' && (l.fornecedor||'').trim()) return false;
-    if(fornFilter && fornFilter!=='__none__' && (l.fornecedor||'')!==fornFilter) return false;
+    if(fornFilter && fornFilter!=='__none__' && (l.fornecedor||'').trim()!==fornFilter) return false;
     if(locFilter==='__none__' && (l.localizacao==='1'||l.localizacao==='2')) return false;
     if(locFilter && locFilter!=='__none__' && l.localizacao!==locFilter) return false;
     return (l.nome+' '+l.codigo+' '+(l.fornecedor||'')+' '+locLabel(l.localizacao)+' '+(l.localizacaoDetalhe||'')).toLowerCase().includes(search.toLowerCase());
@@ -2767,7 +2790,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 })();
 </script>
 
-<script>document.documentElement.setAttribute("data-theme","dark");</script>
+
 <script>
 (function(){
  if(window.__etiquetaCommandReady)return;window.__etiquetaCommandReady=true;
@@ -4336,6 +4359,10 @@ body{background:#070d18!important;color:#eaf1fb!important}
  try{if(localStorage.getItem('ep.sidebar.collapsed')==='1'&&innerWidth>860)app.classList.add('ep-sidebar-collapsed')}catch(e){}
  function sync(){const c=app.classList.contains('ep-sidebar-collapsed');btn.setAttribute('aria-label',c?'Expandir menu lateral':'Recolher menu lateral');btn.title=c?'Expandir menu lateral':'Recolher menu lateral';btn.querySelector('.ep-side-label').textContent=c?'Expandir menu':'Recolher menu';}
  btn.addEventListener('click',function(){if(innerWidth<=860){side.classList.toggle('open');return;}app.classList.toggle('ep-sidebar-collapsed');try{localStorage.setItem('ep.sidebar.collapsed',app.classList.contains('ep-sidebar-collapsed')?'1':'0')}catch(e){}sync();});
+ document.getElementById('dismiss-menu').onclick=()=>side.classList.remove('open');
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')side.classList.remove('open')});
+ const mobile=matchMedia('(max-width:860px)');
+ mobile.addEventListener('change',()=>{side.classList.remove('open');app.classList.remove('ep-sidebar-collapsed');sync()});
  side.querySelectorAll('.nav-item').forEach(function(n){n.title=n.textContent.trim()});
  sync();
 })();
@@ -4673,6 +4700,74 @@ body{background:radial-gradient(ellipse at 82% -15%,rgba(49,116,196,.22),transpa
 @keyframes epAnalyticsIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){#main .ep-analytics-grid{grid-template-columns:1fr}#main .ep-status-visual{justify-content:space-evenly}}
 @media(prefers-reduced-motion:reduce){#main .ep-analytics-card{animation:none}}
+</style>
+<style id="prime-responsive">
+#dismiss-menu{display:none}
+#app #main .desk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding:24px;margin-bottom:18px;border:1px solid #31577e;border-radius:20px;background:linear-gradient(112deg,#10243e 20%,#184879 120%);color:white}
+#app #main .desk h1{font-size:clamp(24px,3vw,36px)!important;color:white!important;letter-spacing:-.04em;margin:6px 0 0}
+.desk small{font-size:10px;letter-spacing:2px;color:#92cdff;font-weight:bold}
+.desk-tools,#d-quick-search,.dates,.strip{display:flex;gap:10px;justify-content:space-between;align-items:center}
+#d-quick-search{flex:1 0 100%;min-width:0}
+#app #main #d-quick-query{flex:1;min-width:0;width:0;background:#091b30!important;color:white!important;border:1px solid #43648a!important;border-radius:10px}
+#app #main #d-quick-query::placeholder{color:#bbcee4!important}
+#app #main .desk .btn-ghost{background:#25496f!important;border:1px solid #58799c!important;color:white!important}
+#app #main .np-main-grid{grid-template-columns:minmax(0,1.45fr) minmax(318px,1fr)!important;gap:16px;margin:16px 0!important}
+#app #main .np-metric{min-height:126px!important;padding:16px!important}
+#app #main .np-metric strong{font-size:30px!important;margin:8px 0!important}
+#app #main .np-card-head{background:none!important;gap:8px;flex-wrap:wrap}
+#app #main .np-card-head select{width:auto!important}
+.trend{font-size:13px;color:#bbd1eb}
+.trend svg{display:block;width:100%;height:126px;margin:8px 0;animation:revealTrend .6s ease-out}
+@keyframes revealTrend{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#app #main .trend input{display:block;width:100%;margin:6px 0;height:22px!important;min-height:0!important;padding:0!important;accent-color:#398efe;cursor:ew-resize}
+.trend output{display:block;text-align:center;font-weight:700}
+.strip{flex-wrap:wrap;padding:14px 20px;border-radius:14px;border:1px solid #8399bd44;font-size:14px;margin-bottom:20px}
+.strip b{font-size:18px;margin-right:5px}
+#app #main .ep-status-visual{flex-wrap:wrap;gap:14px}
+#app #main .ep-status-donut{flex:none}
+#app #main .ep-analytics-tag{letter-spacing:0;white-space:nowrap}
+:root[data-theme=light] #app #main .trend,:root[data-theme=light] #main .strip{color:#244261}
+@media(max-width:1100px){
+ #app #main .np-main-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media screen and (max-width:860px){
+ html body #app #sidebar.sidebar{position:fixed!important;inset:0 auto 0 0!important;display:none!important;width:min(300px,85vw)!important;height:100dvh!important;overflow-y:auto!important;z-index:8001!important;transform:none!important;padding:14px 12px 96px!important}
+ html body #app #sidebar.sidebar.open{display:flex!important;flex-direction:column!important}
+ #app:has(#sidebar.open) #dismiss-menu{display:block;position:fixed;inset:0;background:#041223aa;z-index:8000;border:0}
+ #app #sidebar>*{flex-shrink:0}
+ html body #app #main{width:100%!important;max-width:100vw!important;margin:0!important;min-width:0!important;padding:12px 12px 140px!important}
+ #app #main .desk{padding:16px;gap:12px}
+ #app #main .desk .btn{padding:10px!important;font-size:13px!important}
+ #app #main .np-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #app #main .np-metric{min-width:0;padding:12px!important}
+ #app #main .np-metric-top{flex-wrap:wrap;gap:5px}
+ #app #main .np-metric-top small{letter-spacing:0!important;font-size:10px!important}
+ #app #main .np-metric-foot{font-size:11px!important}
+ #app #main .np-bottom-grid,#app #main .np-lower-grid,#app #main .ep-smart-insights{grid-template-columns:minmax(0,1fr)!important}
+ #app #main .np-card,#app #main .ep-analytics-card{padding:16px!important;min-width:0}
+ #app #main .hd{flex-wrap:wrap;gap:12px}
+ #app #main .hd .btn{white-space:normal!important;max-width:100%!important}
+ #app #main .np-section-head{flex-wrap:wrap}
+ #app #main .ep-analytics-head{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.trend svg{animation:none}}
+#app #main .np-queue-list{grid-template-columns:minmax(0,1fr)}
+#app #main .np-queue-info,#app #main .np-recent-row>div{min-width:0;overflow-wrap:anywhere}
+#app #main .np-queue-info b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#app #sidebar .brand .pr{color:#fff!important}
+:root[data-theme=light] body{background:#eef3f9!important;color:#193653}
+:root[data-theme=light] #app #main :is(.np-metric,.np-card,.strip,.ep-analytics-card,.ep-smart-card,.np-quicklinks>button,.hd,.panel){background:#fff!important;border-color:#d7e2ef!important;box-shadow:0 5px 18px #1834520a!important;color:#193653!important}
+:root[data-theme=light] #app #main :is(.np-metric,.np-card,.strip,.ep-analytics-card,.ep-smart-card,.np-quicklinks,.np-section-head,.hd) :is(h1,h2,h3,strong,small,b,p,span,output):not(.btn *, .ep-status-donut *, .np-status){color:#234263!important}
+:root[data-theme=light] #app #main :is(.np-location,.np-alert-row,.np-supplier,.np-stats-row>div,.np-queue-item,.np-recent-row,.ep-analytics-tag){background:#f0f5fc!important;color:#194476!important}
+:root[data-theme=light] #app #main .ep-status-donut div :is(small,strong){color:white!important}
+@media(max-width:860px){
+ #app #main .model-selected,#app #main .model-selected .field,#app #main .model-selected :is(input,textarea,select){min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ #app #main .model-selected .field{flex-wrap:wrap!important}
+ #app #main .model-selected .field :is(input:not([type=checkbox]),textarea,select){width:100%!important}
+ #app #main .word-tabs{flex-wrap:wrap!important}
+ #etai-open{bottom:calc(80px + env(safe-area-inset-bottom,0px));padding:10px 12px}
+}
+@media(max-width:860px){#app #main .model-selected .field label{white-space:normal!important;overflow-wrap:anywhere;max-width:100%!important}}
 </style>
 </body>
 </html>
