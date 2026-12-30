@@ -1487,6 +1487,7 @@ function unsubscribe(){ if(channel&&sb){ sb.removeChannel(channel); } channel=nu
 function showAuth(msg){ document.getElementById('auth').classList.add('show'); document.getElementById('auth-err').textContent=msg||''; fitLogos(); }
 function hideAuth(){ document.getElementById('auth').classList.remove('show'); }
 async function startSession(session){
+  if(!session||started!==session.user.id)document.dispatchEvent(new Event('etai-reset'));
   if(!session){ started=null; loaded=false; unsubscribe(); synced.clear(); labels=[]; lixeira=[]; meuPapel='colaborador'; aplicarPapel(); printSel=new Set(); document.getElementById('who').textContent=''; document.getElementById('btn-logout').style.display='none'; document.getElementById('btn-pass').style.display='none'; authMode('auth-form'); render(); showAuth(); return; }
   hideAuth();
   document.getElementById('who').textContent=session.user.email||'';
@@ -3046,23 +3047,113 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitLogos);
 <button class="etai-fab" id="etai-open" type="button" aria-controls="etai-panel" aria-expanded="false">✦ Etiqueta AI</button>
 <section class="etai-panel" id="etai-panel" aria-label="Assistente Etiqueta AI">
   <header class="etai-head"><div><strong>✦ Etiqueta AI</strong><small>Assistente do Etiqueta Pro</small></div><button class="etai-close" id="etai-close" type="button" aria-label="Fechar">×</button></header>
+  <div class="ea-modes"><button type="button" aria-pressed="true">Consulta local</button><button type="button" aria-pressed="false">OpenAI</button><button type="button">Limpar</button></div>
   <div class="etai-body">
-    <div class="etai-welcome"><strong>Olá! Sou a Etiqueta AI.</strong><br>Em breve vou ajudar você a consultar produtos, organizar etiquetas e entender os relatórios do sistema.</div>
-    <div class="etai-status"><span class="etai-dot"></span><span>A interface está pronta. A conexão com a inteligência artificial ainda precisa ser configurada no servidor para proteger a chave de acesso e os dados do sistema.</span></div>
+    <div class="etai-welcome"></div>
+    <div class="ea-quick"></div>
+    <div class="ea-log" role="log" aria-live="polite"></div>
   </div>
-  <div class="etai-compose"><input id="etai-input" type="text" placeholder="Conexão com IA em configuração..." disabled><button type="button" disabled aria-label="Enviar">Enviar</button></div>
+  <form class="etai-compose"><input id="etai-input" type="text" maxlength="800" aria-label="Mensagem" autocomplete="off" required><button type="submit">Enviar</button></form>
 </section>
+<style>
+#etai-panel{z-index:900;max-height:calc(100dvh - 145px);background:var(--panel,#132237)}
+#etai-panel .ea-modes,#etai-panel .ea-quick{display:flex;gap:6px;flex-wrap:wrap;padding:10px}
+#etai-panel .ea-modes{border-bottom:1px solid var(--line)}
+#etai-panel .ea-quick{padding:10px 0}
+#etai-panel :is(.ea-modes,.ea-quick,.ea-log) button{padding:8px 11px;border-radius:9px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer;font:600 12px system-ui}
+#etai-panel .ea-modes button:last-child{margin-left:auto}
+#etai-panel button[aria-pressed=true],#etai-panel .ea-user{background:#1959b0;color:white}
+#etai-panel .ea-log p{padding:10px 12px;border-radius:13px;margin:8px 0;font:14px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
+#etai-panel .ea-user{margin-left:12%}
+#etai-panel .ea-answer{margin-right:5%;background:var(--bg);border:1px solid var(--line)}
+#etai-panel .etai-compose input{width:0}
+#etai-panel .etai-compose button{cursor:pointer;background:#1959b0}
+</style>
 <script>
-(function(){
-  const panel=document.getElementById('etai-panel');
-  const open=document.getElementById('etai-open');
-  const close=document.getElementById('etai-close');
-  if(!panel||!open||!close)return;
-  function setOpen(value){panel.classList.toggle('open',value);open.setAttribute('aria-expanded',String(value));}
-  open.addEventListener('click',()=>setOpen(!panel.classList.contains('open')));
-  close.addEventListener('click',()=>setOpen(false));
+(()=>{
+ const panel=document.getElementById('etai-panel'),open=document.getElementById('etai-open');
+ const $=s=>panel.querySelector(s);
+ const input=$('input'),form=$('form'),log=$('.ea-log'),quick=$('.ea-quick'),body=$('.etai-body');
+ const [local,remote,clear]=panel.querySelectorAll('.ea-modes button');
+ let ai=false,history=[],version=0,busy=false;
+ function show(on){
+   panel.classList.toggle('open',on);open.setAttribute('aria-expanded',String(on));
+   if(on)input.focus();
+ }
+ function button(parent,title,action){
+   const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=action;parent.append(b);
+ }
+ function say(t,user=false){
+   const p=document.createElement('p');p.textContent=t;p.className=user?'ea-user':'ea-answer';
+   log.append(p);body.scrollTop=body.scrollHeight;return p;
+ }
+ function reset(useAI){
+   version++;busy=false;ai=useAI;history=[];log.replaceChildren();quick.replaceChildren();
+   input.value='';form.querySelector('button').disabled=false;
+   local.setAttribute('aria-pressed',String(!ai));remote.setAttribute('aria-pressed',String(ai));
+   $('.etai-welcome').textContent=ai?'A OpenAI recebe sua pergunta, as últimas 4 mensagens deste chat e os totais das etiquetas. Evite dados pessoais e senhas. Revise as sugestões antes de salvar.':'Consulte as etiquetas carregadas neste aparelho. Digite o nome, código ou fornecedor de um produto.';
+   input.placeholder=ai?'Pergunte sobre suas etiquetas…':'Produto, código ou fornecedor';
+   const prompts=ai?['Analise minha fila de impressão','Como preencher uma folha A4?']:['Resumo','Pendentes','Sem localização'];
+   prompts.forEach(q=>button(quick,q,()=>{if(!busy){input.value=q;form.requestSubmit();}}));
+ }
+ open.onclick=()=>show(!panel.classList.contains('open'));
+ $('#etai-close').onclick=()=>show(false);
+ local.onclick=()=>reset(false);remote.onclick=()=>reset(true);clear.onclick=()=>reset(ai);
+ panel.onkeydown=e=>{if(e.key==='Escape')show(false);};
+ document.addEventListener('etai-reset',()=>{show(false);reset(false);});
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function summary(){
+   const wait=labels.filter(x=>x.status!=='impressa');
+   return {registros:labels.length,pendentes:wait.length,impressas:labels.length-wait.length,
+     pdfPendente:wait.filter(x=>x.pdfEm).length,semLocal:labels.filter(x=>!['1','2'].includes(x.localizacao)).length,
+     unidades:labels.reduce((n,x)=>n+(Number(x.quantidade)||0),0)};
+ }
+ function lookup(q){
+   const t=norm(q),s=summary();
+   if(t==='resumo')return say(s.registros+' etiquetas · '+s.unidades+' unidades cadastradas.\n'+s.impressas+' impressas e '+s.pendentes+' pendentes, incluindo '+s.pdfPendente+' com PDF gerado.\n'+s.semLocal+' sem localização.');
+   const wait=t==='pendentes',missing=t==='sem localizacao';
+   const results=labels.filter(x=>wait?x.status!=='impressa':missing?!['1','2'].includes(x.localizacao):norm([x.nome,x.codigo,x.fornecedor].join(' ')).includes(t));
+   if(!results.length)return say('Nenhum resultado nas etiquetas carregadas.');
+   say(results.length+' resultado(s)'+(results.length>5?' · primeiros 5':'')+'\n'+results.slice(0,5).map(x=>x.nome+' · '+x.codigo+'\n'+stLabel(x)+' · '+x.quantidade+' un. · '+(locLabel(x.localizacao)||'Sem localização')).join('\n\n'));
+   button(log,'Ver na planilha',()=>{show(false);search=wait||missing?'':q;fornFilter='';locFilter=missing?'__none__':'';showAllPrint=true;setView('planilha',wait?'aguardando':'');});
+ }
+ function draft(d){
+   if(!d?.nome||!d.codigo||!Number.isSafeInteger(d.quantidade)||d.quantidade<1)return;
+   say('Rascunho · '+d.nome+' · '+d.codigo+' · '+d.quantidade+' un.\n'+(d.fornecedor||'Sem fornecedor'));
+   button(log,'Revisar antes de salvar',()=>{
+     if(view==='criar'&&!confirm('Substituir o formulário atual pelo rascunho?'))return;
+     show(false);setView('criar');
+     for(const [k,v] of Object.entries({nome:d.nome,codigo:d.codigo,forn:d.fornecedor,qtd:d.quantidade})){
+       const field=document.getElementById('f-'+k);field.value=v;field.dispatchEvent(new Event('input',{bubbles:true}));
+     }
+   });
+ }
+ form.onsubmit=async e=>{
+   e.preventDefault();const q=input.value.trim();if(!q||busy)return;
+   if(!started||!loaded)return say('Faça login e aguarde o carregamento das etiquetas.');
+   input.value='';say(q,true);
+   if(!ai){lookup(q);body.scrollTop=body.scrollHeight;return;}
+   const current=version;busy=true;form.querySelector('button').disabled=true;
+   const note=say('Consultando a OpenAI…');
+   try{
+     const {data,error}=await sb.functions.invoke('etiqueta-chat-v1',{body:{pergunta:q,resumo:summary(),historico:history}});
+     if(current!==version)return;
+     if(error||!data?.resposta){
+       let code=error?.context?.status===404?'setup':'';
+       try{code=(await error.context.json()).error||code;}catch{}
+       note.textContent=({setup:'A OpenAI ainda não está configurada. Use Consulta local.',access:'Esta conta não está autorizada a usar a OpenAI.',session:'Entre novamente para usar a OpenAI.',quota:'Limite da API atingido. Verifique os créditos ou tente mais tarde.'})[code]||'Não foi possível acessar a OpenAI. A consulta local continua disponível.';
+       return;
+     }
+     note.textContent=data.resposta;
+     history=[...history,{role:'user',text:q},{role:'assistant',text:data.resposta.slice(0,800)}].slice(-4);
+     draft(data.rascunho);
+   }catch{note.textContent='Falha de conexão. Tente novamente.';}
+   finally{if(current===version){busy=false;form.querySelector('button').disabled=false;body.scrollTop=body.scrollHeight;}}
+ };
+ reset(false);
 })();
 </script>
+
 
 
 <script>
