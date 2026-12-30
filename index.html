@@ -4471,5 +4471,27 @@ body{background:#070d18!important;color:#eaf1fb!important}
 .scan-confirm-actions .btn{min-height:42px}
 @media(max-width:560px){.scan-confirm-actions{display:grid;grid-template-columns:1fr}.scan-confirm-actions .btn{width:100%}}
 </style>
+<style id="ep-planilha-sem-rolagem">
+/* Planilha desktop: todas as colunas cabem na largura disponível */
+@media screen and (min-width:861px){
+  #main .sheet-table-panel{min-width:0;max-width:100%;overflow:hidden}
+  #main .sheet-horizontal-scroll{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:contain}
+  #main .sheet-horizontal-scroll table{width:100%!important;min-width:0!important;max-width:100%;table-layout:fixed;border-collapse:collapse}
+  #main .sheet-horizontal-scroll th,#main .sheet-horizontal-scroll td{box-sizing:border-box;padding:11px 6px;font-size:clamp(9px,.72vw,11px);white-space:normal;overflow-wrap:anywhere}
+  #main .sheet-horizontal-scroll th:nth-child(1),#main .sheet-horizontal-scroll td:nth-child(1){width:3%;text-align:center}
+  #main .sheet-horizontal-scroll th:nth-child(2),#main .sheet-horizontal-scroll td:nth-child(2){width:19%}
+  #main .sheet-horizontal-scroll th:nth-child(3),#main .sheet-horizontal-scroll td:nth-child(3){width:10%}
+  #main .sheet-horizontal-scroll th:nth-child(4),#main .sheet-horizontal-scroll td:nth-child(4){width:13%}
+  #main .sheet-horizontal-scroll th:nth-child(5),#main .sheet-horizontal-scroll td:nth-child(5){width:8%}
+  #main .sheet-horizontal-scroll th:nth-child(6),#main .sheet-horizontal-scroll td:nth-child(6){width:5%;text-align:center}
+  #main .sheet-horizontal-scroll th:nth-child(7),#main .sheet-horizontal-scroll td:nth-child(7){width:9%}
+  #main .sheet-horizontal-scroll th:nth-child(8),#main .sheet-horizontal-scroll td:nth-child(8){width:12%}
+  #main .sheet-horizontal-scroll th:nth-child(9),#main .sheet-horizontal-scroll td:nth-child(9){width:21%}
+  #main .sheet-horizontal-scroll .row-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  #main .sheet-horizontal-scroll .row-actions .btn{font-size:9px;padding:6px 7px;min-height:28px;white-space:normal}
+  #main .sheet-horizontal-scroll .c-nome{font-weight:700;line-height:1.35}
+  #main .sheet-horizontal-scroll .c-loc small{overflow-wrap:anywhere}
+}
+</style>
 </body>
 </html>
