@@ -3238,7 +3238,7 @@ function logoLayout(doc,w,topH){
   const S0=20; doc.setFont('helvetica','bold'); doc.setFontSize(S0);
   const wP=doc.getTextWidth('PRIME'), wT=doc.getTextWidth('TRUCK CENTER');
   const kP=0.72*S0*PT/wP, kT=0.72*S0*PT/wT, Hk=0.1+0.07+kP+0.05+kT;
-  const tw=Math.min(w*0.62,(topH-3)/Hk), y0=(topH-Hk*tw)/2;
+  const tw=Math.min(w*0.62,Math.max(0.2,topH-Math.min(1.6,topH*0.25))/Hk), y0=(topH-Hk*tw)/2;
   const sP=S0*tw/wP, sT=S0*tw/wT, dw=0.2*tw, dh=0.1*tw, x0=(w-tw)/2;
   doc.setFontSize(sP);
   const letters=[...'PRIME'].map((ch,i)=>({ch,x:x0+doc.getTextWidth('PRIME'.slice(0,i)),c:C_LET[i]}));
@@ -3246,19 +3246,20 @@ function logoLayout(doc,w,topH){
 }
 function layoutLabel(l,g){
   const doc=measurer(), w=g.w, h=g.h, r=Math.min(2.2,h*0.08), pad=Math.min(2.5,w*0.05), iw=w-2*pad;
-  const topH=h*0.39, redH=0.55, bandY=topH+redH;
+  const topH=h*0.25, redH=Math.min(0.55,h*0.025), bandY=topH+redH;
   const logo=logoLayout(doc,w,topH);
   const nm=fitName(doc,String(l.nome),iw);
-  let y=bandY+1.1; const nameY=[];
-  nm.lines.forEach(()=>{ nameY.push(y+nm.size*PT*0.85); y+=nm.size*PT*1.15; });
-  const boxX=pad, boxW=iw, boxY=y+0.5, boxH=h-1.2-boxY;
+  const boxX=pad, boxW=iw, boxY=h*0.45, boxH=h-0.8-boxY;
+  nm.size=Math.min(nm.size,Math.max(0.5,boxY-bandY-0.8)/(Math.max(1,nm.lines.length)*PT*1.15));
+  const lineH=nm.size*PT*1.15;
+  const nameY=nm.lines.map((_,i)=>bandY+(boxY-bandY-nm.lines.length*lineH)/2+(i+0.85)*lineH);
   doc.setFont('helvetica','bold');
-  let cs=9; doc.setFontSize(cs); while(cs>4&&doc.getTextWidth(String(l.codigo))>boxW-1){ cs-=0.25; doc.setFontSize(cs); }
+  let cs=Math.min(8,h*0.28); doc.setFontSize(cs); while(cs>4&&doc.getTextWidth(String(l.codigo))>boxW-1){ cs-=0.25; doc.setFontSize(cs); }
   const codeY=boxY+boxH-0.55, codeTop=codeY-cs*PT*0.85;
-  const barY=boxY+0.6, barH=Math.max(2.5,Math.min(16,codeTop-0.4-barY));
+  const barY=boxY+0.6, barH=Math.max(0.1,codeTop-0.6-barY);
   const o={}; let bits='';
   try{ JsBarcode(o,String(l.codigo),{format:'CODE128'}); bits=o.encodings.map(e=>e.data).join(''); }catch(e){}
-  const mw=bits?Math.min(0.45,boxW/(bits.length+20)):0, bx=boxX+(boxW-bits.length*mw)/2, bars=[];
+  const mw=bits?Math.min(0.65,(boxW-1.6)/(bits.length+20)):0, bx=boxX+(boxW-bits.length*mw)/2, bars=[];
   for(let i=0;i<bits.length;){ if(bits[i]==='1'){ let j=i; while(bits[j]==='1') j++; bars.push([bx+i*mw,(j-i)*mw]); i=j; } else i++; }
   return {r,topH,redH,bandY,logo,nm,nameY,box:[boxX,boxY,boxW,boxH],bars,barY,barH,mw,codeText:String(l.codigo),cs,codeY};
 }
