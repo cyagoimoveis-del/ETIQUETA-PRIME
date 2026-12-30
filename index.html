@@ -4486,9 +4486,10 @@ body{background:#070d18!important;color:#eaf1fb!important}
   #main .sheet-horizontal-scroll th:nth-child(6),#main .sheet-horizontal-scroll td:nth-child(6){width:5%;text-align:center}
   #main .sheet-horizontal-scroll th:nth-child(7),#main .sheet-horizontal-scroll td:nth-child(7){width:9%}
   #main .sheet-horizontal-scroll th:nth-child(8),#main .sheet-horizontal-scroll td:nth-child(8){width:12%}
-  #main .sheet-horizontal-scroll th:nth-child(9),#main .sheet-horizontal-scroll td:nth-child(9){width:21%}
-  #main .sheet-horizontal-scroll .row-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-  #main .sheet-horizontal-scroll .row-actions .btn{font-size:9px;padding:6px 7px;min-height:28px;white-space:normal}
+  #main .sheet-horizontal-scroll th:nth-child(9),#main .sheet-horizontal-scroll td:nth-child(9){width:22%!important;min-width:190px!important}
+  #main .sheet-horizontal-scroll td:nth-child(9){overflow:visible!important}
+  #main .sheet-horizontal-scroll .row-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;width:100%!important;min-width:0!important}
+  #main .sheet-horizontal-scroll .row-actions .btn{display:inline-flex!important;flex:0 1 calc(50% - 5px)!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:68px!important;max-width:100%!important;min-height:30px!important;padding:6px 7px!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;}
   #main .sheet-horizontal-scroll .c-nome{font-weight:700;line-height:1.35}
   #main .sheet-horizontal-scroll .c-loc small{overflow-wrap:anywhere}
 }
