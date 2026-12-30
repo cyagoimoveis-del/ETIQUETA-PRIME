@@ -1906,8 +1906,17 @@ function sheetPlan(md){
   const rows=a4?1:Math.floor((297-2*margin+gap)/(md.h+gap));
   return {a4,margin,gap,cols,rows,count:cols*rows};
 }
+function paperColor(md){
+  const bg=corHex(md.bg,'#ffffff');
+  // Modelos antigos podiam herdar preto sem uma escolha explícita.
+  if(bg==='#000000'&&!md.customPaper){
+    const inks=md.els.filter(o=>o.t==='texto'||o.t==='barras');
+    if(inks.length&&inks.every(o=>/^#(?:[0-3][0-9a-f]){3}$/i.test(corHex(o.color,'#111111'))))return '#ffffff';
+  }
+  return bg;
+}
 function pageArt(md,l,sel=-1){
-  return '<rect width="100%" height="100%" fill="'+corHex(md.bg,'#ffffff')+'"/>'+desenho(md,l,sel)+(md.borda?'<rect x=".2" y=".2" width="'+(md.w-.4)+'" height="'+(md.h-.4)+'" fill="none" stroke="'+corHex(md.borderColor,'#111111')+'" stroke-width=".35" pointer-events="none"/>':'');
+  return '<rect data-paper="true" width="'+md.w+'" height="'+md.h+'" fill="'+paperColor(md)+'" style="fill:'+paperColor(md)+' !important;opacity:1 !important"/>'+desenho(md,l,sel)+(md.borda?'<rect x=".2" y=".2" width="'+(md.w-.4)+'" height="'+(md.h-.4)+'" fill="none" stroke="'+corHex(md.borderColor,'#111111')+'" stroke-width=".35" pointer-events="none"/>':'');
 }
 let exportingStudio=false;
 async function pdfModelo(md,lista){
@@ -1979,7 +1988,7 @@ function renderModelos(m,semPuxar){
       group('Parágrafo',sel('el:a','Alinhar',[['left','Esquerda'],['center','Centro'],['right','Direita']],e.a||'left')+sel('el:spacing','Linhas',[1,1.15,1.5,2,2.5,3],e.spacing||1.15)+sel('el:list','Lista',[['','Nenhuma'],['bullet','• Marcadores'],['number','1. Números']],e.list||'')+sel('el:fit','Ajuste',[['auto','Reduzir para caber'],['fixed','Fonte fixa'],['wrap','Quebrar linhas']],e.fit||'auto')):
       group('Edição',btn('add:texto','＋ Caixa de texto')+btn('format','Formatar objeto')+(locked?btn('lock','Desbloquear'):''))),
     'Inserir':()=>group('Elementos',insert+btn('table','Tabela'))+group('Campos da planilha',fields.map(f=>btn('field:'+f,'{'+f+'}')).join('')),
-    'Design':()=>group('Página',color('doc:bg','Fundo',md.bg||'#ffffff')+btn('border','Borda',md.borda)+color('doc:borderColor','Cor da borda',md.borderColor))+
+    'Design':()=>group('Página',color('doc:bg','Fundo',paperColor(md))+btn('whitePaper','Folha branca')+btn('border','Borda',md.borda)+color('doc:borderColor','Cor da borda',md.borderColor))+
       group('Estilos de texto',btn('style:24','<b>Título</b>')+btn('style:16','Subtítulo')+btn('style:12','Normal')+btn('clear','Limpar formatação')),
     'Layout':()=>group('Tamanho em mm',pageType+sel('doc:orientacao','Orientação',[['portrait','Retrato'],['landscape','Paisagem']],md.orientacao||'portrait',!plan.a4)+input('doc:w','Largura',md.w,'number',10,210,plan.a4)+input('doc:h','Altura',md.h,'number',10,297,plan.a4))+
       group('Distribuição em A4',input('doc:margin','Margens (mm)',plan.margin,'number',0,50,plan.a4)+input('doc:gap','Intervalo (mm)',plan.gap,'number',0,50,plan.a4)+btn('fill','Preencher A4',false,plan.a4||!plan.count)),
@@ -2059,6 +2068,7 @@ function renderModelos(m,semPuxar){
     if(k==='field'){if(v)field(v);return;}
     if(k==='copies'){f.value=copias=Math.floor(v);return;}
     if(scope==='doc')return change(()=>{
+      if(key==='bg')md.customPaper=true;
       if(key==='tipoPagina'&&v==='a4'){md.etiquetaW=md.w;md.etiquetaH=md.h;}
       md[key]=key==='nome'?v.trim()||'Meu modelo':v;
       if(md.tipoPagina==='a4'){md.w=md.orientacao==='landscape'?297:210;md.h=md.orientacao==='landscape'?210:297;}
@@ -2114,6 +2124,7 @@ function renderModelos(m,semPuxar){
     }
     if(['grid','ruler','snap','preview'].includes(cmd)){studio[cmd]=!studio[cmd];return refresh();}
     if(['out','in','reset'].includes(cmd)){studio.zoom=cmd==='reset'?100:clampV(studio.zoom+(cmd==='out'?-10:10),30,350);return refresh();}
+    if(cmd==='whitePaper')return change(()=>{md.bg='#ffffff';md.customPaper=true;});
     if(cmd==='border')return change(()=>md.borda=!md.borda);
     if(cmd==='check'){
       const out=md.els.flatMap((o,i)=>{
@@ -5109,6 +5120,11 @@ body:has(#studio) #app #fab-scan{display:none!important}
  #app #main #studio .ss-row{gap:3px}
  #app #main #studio .ss-group>div{gap:4px}
 }
+#app #main #studio .ss-stage{background:#cbd5e1!important;color-scheme:only light}
+#app #main #studio .ss-paper{color-scheme:only light!important;filter:none!important}
+#app #main #studio #ss-rule span{color:#263955!important;background:#cbd5e1!important}
+#app #main #studio #ss-page{color-scheme:only light!important;forced-color-adjust:none!important;background:#fff!important;color:#111!important;isolation:isolate;filter:none!important;mix-blend-mode:normal!important;print-color-adjust:exact}
+#app #main #studio #ss-page *{forced-color-adjust:none!important;filter:none!important}
 </style>
 </body>
 </html>
