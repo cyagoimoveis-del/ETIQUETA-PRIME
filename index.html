@@ -4494,5 +4494,39 @@ body{background:#070d18!important;color:#eaf1fb!important}
   #main .sheet-horizontal-scroll .c-loc small{overflow-wrap:anywhere}
 }
 </style>
+<style id="ep-motion-2026">
+/* Animações adicionais: navegação, ações, tabelas e elementos flutuantes */
+@keyframes epNavEnter{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes epRowEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes epStatusPulse{0%,100%{box-shadow:0 0 0 0 rgba(58,201,154,0)}50%{box-shadow:0 0 0 4px rgba(58,201,154,.10)}}
+@keyframes epFabFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes epIconTurn{0%{transform:rotate(-12deg) scale(.9)}100%{transform:rotate(0) scale(1)}}
+@keyframes epFocusGlow{0%{box-shadow:0 0 0 0 rgba(64,139,245,0)}100%{box-shadow:0 0 0 4px rgba(64,139,245,.16)}}
+#sidebar .nav-item{animation:epNavEnter .32s ease both}
+#sidebar .nav-item:nth-of-type(2){animation-delay:.025s}
+#sidebar .nav-item:nth-of-type(3){animation-delay:.05s}
+#sidebar .nav-item:nth-of-type(4){animation-delay:.075s}
+#sidebar .nav-item:nth-of-type(5){animation-delay:.1s}
+#sidebar .nav-item .nav-icon,#sidebar .nav-item svg{transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s ease}
+@media(hover:hover){#sidebar .nav-item:hover .nav-icon,#sidebar .nav-item:hover svg{transform:scale(1.16) rotate(-5deg);filter:drop-shadow(0 2px 5px rgba(75,150,255,.35))}}
+#main tbody tr{transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}
+@media(hover:hover){#main tbody tr:hover{transform:translateX(3px);box-shadow:inset 3px 0 0 var(--blue)}}
+#main tbody tr td:first-child{transition:padding .2s ease}
+#main .badge.impressa{animation:epStatusPulse 3s ease-in-out infinite}
+#main .btn:focus-visible,#main button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#main input:focus,#main select:focus,#main textarea:focus{animation:epFocusGlow .22s ease-out both}
+#fab-scan{transform-origin:center;animation:epFabFloat 3.2s ease-in-out infinite}
+#fab-scan:hover{animation:none;transform:translateY(-3px) scale(1.04)}
+#main .panel .panel-title svg,#main .dash-panel-head svg{transition:transform .3s ease}
+@media(hover:hover){#main .panel:hover .panel-title svg,#main .dash-panel-head:hover svg{transform:rotate(12deg) scale(1.08)}}
+#main .filters .btn,#main .sheet-summary .btn{transition:transform .2s ease,box-shadow .2s ease}
+#main .filters .btn:hover,#main .sheet-summary .btn:hover{transform:translateY(-2px)}
+.modal-bg{backdrop-filter:blur(5px)}
+.modal{transform-origin:center}
+@media(prefers-reduced-motion:reduce){
+ #sidebar .nav-item,#main tbody tr,#main .badge.impressa,#fab-scan{animation:none!important}
+ #sidebar .nav-item,#sidebar .nav-item svg,#main tbody tr,#main input,#main select,#main textarea{transition:none!important}
+}
+</style>
 </body>
 </html>
