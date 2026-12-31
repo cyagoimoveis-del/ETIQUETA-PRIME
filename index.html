@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-locked>
 <head>
 <meta charset="UTF-8">
 <title>Etiqueta Pro</title>
@@ -1286,16 +1286,20 @@ tbody tr:hover{background:#242C29!important}
  #ep-bottom-nav .ep-bottom-item.active svg{animation:none}
 }
 </style>
+<style>
+html[data-locked] body :is(#app,#etai-open,#etai-panel,#scan,#modal-root,#toast,#p-busy,dialog.epx){display:none!important}
+html[data-locked] body #auth.show{display:flex!important}
+</style>
 </head>
 <body>
-<div id="auth" class="auth">
+<div id="auth" class="auth show">
   <form class="auth-box" id="auth-form">
     <div class="auth-logo"><div class="logo"><span class="dia"></span><span class="pr">PRIME</span><span class="tc">TRUCK CENTER</span></div></div>
     <div class="auth-sub">ETIQUETA PRO · ENTRAR</div>
     <label for="auth-email">E-mail</label><input id="auth-email" type="email" autocomplete="username" required>
     <label for="auth-pass">Senha</label><input id="auth-pass" type="password" autocomplete="current-password" required>
     <div class="auth-err" id="auth-err"></div>
-    <button class="btn btn-accent" id="auth-btn" type="submit">Entrar</button>
+    <button class="btn btn-accent" id="auth-btn" type="submit" disabled>Entrar</button>
     <button type="button" class="auth-link" id="auth-forgot">Esqueci minha senha</button>
   </form>
   <form class="auth-box" id="recover-form" style="display:none">
@@ -1849,7 +1853,7 @@ const Prime=(()=>{
 
 const KEY='etiquetapro.labels.v1', BKEY='etiquetapro.lastbackup';
 let labels=[];
-try{ const raw=localStorage.getItem(KEY); labels= raw? JSON.parse(raw):[]; }catch(e){ labels=[]; }
+// A migração de etiquetas locais só ocorre depois do login.
 let view='dashboard';
 let search='', stFilter='';
 let fornFilter='';   // '' = todos | '__none__' = sem fornecedor
@@ -1870,7 +1874,7 @@ const CFG=window.APP_CONFIG||{};
 const SB_OK=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&/^https?:\/\//.test(CFG.SUPABASE_URL)&&window.supabase);
 const MIG='etiquetapro.migrated';
 let sb=null, channel=null, pollTimer=null, fetchTimer=null, started=null;
-let lixeira=[], meuPapel='admin';
+let lixeira=[], meuPapel='leitor';
 let syncing=false, dirty=false, needRefetch=false, loaded=false, warnedErr=false;
 const synced=new Map();
 const toRow=l=>{ const d=new Date(l.criadoEm); return {...(l.versao?{versao:l.versao}:{}),id:String(l.id),nome:String(l.nome||''),codigo:String(l.codigo||''),fornecedor:String(l.fornecedor||''),quantidade:parseInt(l.quantidade)||1,status:l.status==='impressa'?'impressa':'aguardando',criado_em:(isNaN(d)?new Date(0):d).toISOString(),localizacao:(l.localizacao==='1'||l.localizacao==='2')?l.localizacao:'',localizacao_detalhe:String(l.localizacaoDetalhe||'')}; };
@@ -1910,8 +1914,11 @@ function maybeMigrate(){
   });
 }
 async function loadRemote(first){
+  const account=started;
+  if(!account)return;
   try{
     const all=await fetchAll(), remote=all;
+    if(started!==account)return;
     if(!first&&(syncing||!sameAsRemote())){ needRefetch=true; return; }
     synced.clear(); remote.forEach(r=>synced.set(String(r.id),sig(r)));
     labels=remote;
@@ -1965,17 +1972,39 @@ function subscribe(){
 function unsubscribe(){ if(channel&&sb){ sb.removeChannel(channel); } channel=null; clearInterval(pollTimer); clearTimeout(fetchTimer); }
 function showAuth(msg){ document.getElementById('auth').classList.add('show'); document.getElementById('auth-err').textContent=msg||''; fitLogos(); }
 function hideAuth(){ document.getElementById('auth').classList.remove('show'); }
-async function startSession(session){
-  if(!session||started!==session.user.id)document.dispatchEvent(new Event('etai-reset'));
-  if(!session){document.getElementById('main').replaceChildren();view='dashboard';modelos=null;mi=ei=0;started=null; loaded=false; unsubscribe(); synced.clear(); labels=[]; lixeira=[]; meuPapel='colaborador'; aplicarPapel(); printSel=new Set(); document.getElementById('who').textContent=''; document.getElementById('btn-logout').style.display='none'; document.getElementById('btn-pass').style.display='none'; authMode('auth-form'); render(); showAuth(); return; }
-  hideAuth();
-  document.getElementById('who').textContent=session.user.email||'';
-  document.getElementById('btn-logout').style.display=''; document.getElementById('btn-pass').style.display='';
-  if(started===session.user.id) return;
-  started=session.user.id; setSync('sync');
-  await carregarPapel(session.user.id); await loadRemote(true); if(!document.getElementById('main').children.length)render();subscribe();
+function lockPage(){
+  document.documentElement.setAttribute('data-locked','');
+  started=null;loaded=false;
+  document.dispatchEvent(new Event('etai-reset'));
+  fecharScanner();unsubscribe();
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  document.getElementById('main').replaceChildren();
+  document.getElementById('modal-root').replaceChildren();
+  document.getElementById('who').textContent='';
+  for(const form of document.querySelectorAll('#auth form'))form.reset();
+  synced.clear();labels=[];lixeira=[];modelos=null;mi=ei=0;meuPapel='leitor';
+  printSel.clear();printInit=false;selP.clear();view='dashboard';
+  authMode('auth-form');showAuth();
 }
-
+async function startSession(session){
+  const id=session.user.id;
+  started=id;
+  document.getElementById('who').textContent=session.user.email||'';
+  document.getElementById('btn-logout').style.display='';
+  document.getElementById('btn-pass').style.display='';
+  setSync('sync');
+  await carregarPapel(id);
+  if(started!==id)return;
+  document.documentElement.removeAttribute('data-locked');
+  hideAuth();
+  setView('dashboard');
+  await loadRemote(true);
+  if(started===id)subscribe();
+}
+async function exitAccount(){
+  lockPage();
+  try{await sb.auth.signOut({scope:'local'})}finally{location.reload()}
+}
 function isAdmin(){ return meuPapel==='admin'; }
 function aplicarPapel(){ document.querySelectorAll('[data-admin]').forEach(e=>{ e.style.display=(isAdmin()&&(!e.hasAttribute('data-sbonly')||SB_OK))?'':'none'; }); }
 async function carregarPapel(uid){
@@ -2004,9 +2033,10 @@ function wireAuthExtras(){
     const {error}=await sb.auth.updateUser({password:a});
     if(error){ er.textContent='Não foi possível salvar: '+error.message; return; }
     document.getElementById('np-1').value=''; document.getElementById('np-2').value='';
+    if(!started){await exitAccount();return}
     hideAuth(); authMode('auth-form'); toast('Senha alterada com sucesso.');
   };
-  document.getElementById('np-cancel').onclick=()=>{ if(started){ hideAuth(); authMode('auth-form'); } else authMode('auth-form'); };
+  document.getElementById('np-cancel').onclick=()=>{ if(started){ hideAuth(); authMode('auth-form'); } else exitAccount(); };
   document.getElementById('btn-pass').onclick=()=>{ document.getElementById('np-err').textContent=''; showAuth(); authMode('newpass-form'); document.getElementById('sidebar').classList.remove('open'); };
 }
 
@@ -2133,22 +2163,54 @@ function initTema(){
 }
 initTema();
 function initApp(){
-  if(!SB_OK){ setSync('off'); aplicarPapel(); return; }
-  labels=[]; render();
-  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  showAuth(); setSync('sync'); wireAuthExtras();
-  sb.auth.onAuthStateChange((ev,session)=>{ setTimeout(()=>{ startSession(session); if(ev==='PASSWORD_RECOVERY'){ showAuth(); authMode('newpass-form'); } },0); });
-  document.getElementById('auth-form').onsubmit=async e=>{
+  const form=document.getElementById('auth-form'),btn=document.getElementById('auth-btn');
+  const password=document.getElementById('auth-pass'),err=document.getElementById('auth-err');
+  form.onsubmit=e=>e.preventDefault();
+  showAuth();
+  // Descartar somente a sessão antiga deste projeto, sem apagar modelos ou preferências.
+  try{localStorage.removeItem('sb-'+new URL(CFG.SUPABASE_URL).hostname.split('.')[0]+'-auth-token')}catch{}
+  if(!SB_OK){
+    setSync('off');showAuth('Login indisponível. Confira a conexão e recarregue a página.');
+    document.getElementById('auth-forgot').disabled=true;
+    return;
+  }
+  const recovery=new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{
+    auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:recovery}
+  });
+  setSync('sync');wireAuthExtras();
+  // Apenas a resposta de signInWithPassword libera esta página.
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(event==='PASSWORD_RECOVERY'&&session&&!started){
+      showAuth();authMode('newpass-form');
+    }else if(event==='SIGNED_OUT'&&started){
+      lockPage();location.reload();
+    }
+  });
+  form.onsubmit=async e=>{
     e.preventDefault();
-    const btn=document.getElementById('auth-btn'), err=document.getElementById('auth-err');
-    btn.disabled=true; btn.textContent='Entrando…'; err.textContent='';
-    const {error}=await sb.auth.signInWithPassword({email:document.getElementById('auth-email').value.trim(),password:document.getElementById('auth-pass').value});
-    btn.disabled=false; btn.textContent='Entrar';
-    if(error) err.textContent=/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar: '+error.message;
-    else document.getElementById('auth-pass').value='';
+    if(btn.disabled||started)return;
+    btn.disabled=true;btn.textContent='Entrando…';err.textContent='';
+    try{
+      const {data,error}=await sb.auth.signInWithPassword({
+        email:document.getElementById('auth-email').value.trim(),password:password.value
+      });
+      if(error||!data?.session?.user){
+        err.textContent=/invalid login/i.test(error?.message||'')?'E-mail ou senha incorretos.':'Não foi possível entrar. Confira sua conexão e tente novamente.';
+        return;
+      }
+      password.value='';
+      await startSession(data.session);
+    }catch{
+      lockPage();showAuth('Falha ao entrar. Tente novamente.');
+    }finally{btn.disabled=false;btn.textContent='Entrar'}
   };
-  document.getElementById('btn-logout').onclick=()=>sb.auth.signOut();
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&loaded) loadRemote(false); });
+  btn.disabled=false;
+  document.getElementById('btn-logout').onclick=exitAccount;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started&&loaded)loadRemote(false)});
+  // O histórico do navegador pode restaurar uma página inteira, inclusive a memória.
+  window.addEventListener('pagehide',e=>{if(e.persisted)lockPage()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -3544,7 +3606,6 @@ document.getElementById('file-import').onchange=(e)=>{
   e.target.value='';
 };
 
-setView('dashboard');
 initApp();
 document.getElementById('scan-close').onclick=fecharScanner;
 document.getElementById('fab-scan').onclick=()=>abrirScanner('modal');
