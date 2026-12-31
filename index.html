@@ -6225,5 +6225,63 @@ html.pm-pause :is(#app,#auth,#etai-panel,dialog.epx) :not(.pm-truck,.pm-wheel,.p
 @media(max-width:600px){html body #app #main .desk .pm-toggle{bottom:4px!important;right:5px!important;width:25px!important;height:25px!important}}
 
 </style>
+<style>
+#prime-intro{position:fixed;inset:0;margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:#cdf5ff;background:radial-gradient(ellipse at 50% 62%,#124b9c 0%,#092351 45%,#030d22 90%)}
+#prime-intro::backdrop{background:transparent}
+#prime-intro:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#67b5ff11 1px,transparent 1px),linear-gradient(90deg,#67b5ff11 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(transparent,#000 55%,transparent)}
+#prime-intro .logo{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-size:min(17vw,12vh,100px);--lp:white;--tc:#ff4857;filter:drop-shadow(0 8px 30px #011739);animation:primeArrival .65s ease-out both}
+#prime-intro .tc{font-size:.35em!important;letter-spacing:.06em}
+#prime-intro svg{position:absolute;left:0;top:54%;width:100%;height:auto;display:block}
+#prime-intro :is(.pm-truck,.pm-wheel,.pm-horizon,.pm-track path){animation:none!important}
+#prime-intro button{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));right:5%;background:#091f47;color:white;border:1px solid #85ccff80;border-radius:30px;padding:11px 19px;font:600 14px system-ui;cursor:pointer}
+#prime-intro button:hover{background:#164486}
+#prime-intro button:focus-visible{outline:2px solid #69e6ff;outline-offset:4px}
+@keyframes primeArrival{from{opacity:0;transform:translate(-50%,-42%) scale(.8)}}
+</style>
+<script>
+(()=>{
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ if(reduce.matches||document.documentElement.classList.contains('pm-pause')||new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'||!document.querySelector('#auth.show'))return;
+ const stage=document.createElement('dialog');
+ let timer;
+ function finish(){
+  clearTimeout(timer);
+  removeEventListener('pagehide',finish);
+  reduce.removeEventListener('change',finish);
+  if(stage.open)stage.close();
+  stage.remove();
+ }
+ try{
+  if(localStorage.getItem('prime.motion')==='pause')return;
+  stage.id='prime-intro';
+  stage.setAttribute('aria-label','Prime Truck Center');
+  stage.append(document.querySelector('#auth-form .logo').cloneNode(true),document.querySelector('#truck-art').content.cloneNode(true));
+  stage.insertAdjacentHTML('beforeend','<button type="button">Pular abertura ›</button>');
+  const svg=stage.querySelector('svg');
+  const width=Math.ceil(550*innerWidth/Math.min(560,innerWidth*.84,innerHeight*.69));
+  svg.setAttribute('viewBox','0 0 '+width+' 218');
+  svg.querySelector('.pm-air').remove();
+  const city=svg.querySelector('.pm-horizon');
+  city.querySelector('path').setAttribute('d','M0 145H'+width+'M0 153H'+width);
+  for(let x=750;x<width;x+=250){
+   const block=city.querySelector('g').cloneNode(true);
+   block.setAttribute('transform','translate('+x+' 0)');
+   city.append(block);
+  }
+  for(const path of svg.querySelectorAll('.pm-track path'))path.setAttribute('d',path.getAttribute('d').replace(/H\d+$/,'H'+width));
+  stage.querySelector('button').onclick=finish;
+  stage.oncancel=finish;
+  addEventListener('pagehide',finish);
+  reduce.addEventListener('change',finish);
+  document.body.append(stage);
+  stage.showModal();
+  timer=setTimeout(finish,2550);
+  const drive={duration:2040,delay:140,easing:'linear',fill:'both'};
+  svg.querySelector('.pm-truck').animate([{transform:'translateX('+width+'px)'},{transform:'translateX(-550px)'}],drive);
+  for(const wheel of svg.querySelectorAll('.pm-wheel'))wheel.animate([{transform:'rotate(0rad)'},{transform:'rotate('+(-(width+550)/29)+'rad)'}],drive);
+  stage.animate([{opacity:1},{opacity:0}],{delay:2110,duration:380,fill:'forwards'}).onfinish=finish;
+ }catch{finish()}
+})();
+</script>
 </body>
 </html>
