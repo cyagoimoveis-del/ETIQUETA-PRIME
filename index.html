@@ -1426,7 +1426,7 @@ const Prime=(()=>{
    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();commands()}
    if(e.altKey&&e.key.toLowerCase()==='n'&&!dialog.open){e.preventDefault();setView('criar')}
  });
- document.addEventListener('etai-reset',()=>{close();bar.remove();logs=[];last=0});
+ document.addEventListener('etai-reset',()=>{delete $('#main').dataset.lastPage;close();bar.remove();logs=[];last=0});
  const lineIcons={
    search:'M17 17l5 5M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0',
    bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1',
@@ -1466,7 +1466,7 @@ const Prime=(()=>{
    title.textContent=(hour<12?'Bom dia':hour<18?'Boa tarde':'Boa noite')+(first?', '+first:'')+'!';
    const today=labels.filter(l=>day(l.criadoEm)===day(Date.now())).length;
    title.after(el('p','',today+(today===1?' cadastro hoje':' cadastros hoje')+'  ·  '+wait().length+' na fila de impressão'));
-   const deco=$('#truck-art');if(deco)hero.append(deco.content.cloneNode(true));
+   const deco=$('#truck-art');if(deco){hero.append(deco.content.cloneNode(true));window.primeMotionButton(hero)}
    const qs=$('#d-quick-search',m);qs.hidden=true;
    const week=Array(14).fill(0);
    for(const l of labels){const ago=(Date.parse(day(Date.now()))-Date.parse(day(l.criadoEm)))/86400000;if(ago>=0&&ago<14)week[ago]++}
@@ -1477,7 +1477,7 @@ const Prime=(()=>{
     const badge=$('.np-metric-top i',card);badge.innerHTML=icon(['tags','clock','check','pdf'][i]);
     const strong=$('strong',card);const v=amounts[i];
     if(i===0){const text=(delta>0?'+':'')+delta+' vs. semana anterior';$('.np-metric-foot',card).textContent=text;card.title='Cadastros dos últimos 7 dias comparados aos 7 dias anteriores'}
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&v&&v<1e7){
+    if(m.classList.contains('pm-enter')&&!document.documentElement.classList.contains('pm-pause')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&v&&v<1e7){
       const start=performance.now(),end=strong.textContent;
       function tick(t){if(!card.isConnected)return;const r=Math.min(1,Math.max(0,(t-start)/520));strong.textContent=r===1?end:Math.round(v*(1-(1-r)**3)).toLocaleString('pt-BR');if(r<1)requestAnimationFrame(tick)}
       requestAnimationFrame(tick)
@@ -1512,6 +1512,8 @@ const Prime=(()=>{
 
  function mount(m){
    if(!started||!loaded)return;
+   m.classList.toggle('pm-enter',m.dataset.lastPage!==view);
+   m.dataset.lastPage=view;
    top(m);
    if(view==='dashboard')dashboard(m);
    if(view==='criar')assist(m);
@@ -2163,7 +2165,7 @@ function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).sl
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ep-view]');if(b)setView(b.dataset.epView);});
 document.getElementById('ep-bottom-more')?.addEventListener('click',()=>document.getElementById('sidebar')?.classList.add('open'));
-function setView(v,status=''){ try{ if(view==='scanner')fecharScanner(); stFilter=status; view=v; document.getElementById('main').scrollTop=0; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.querySelectorAll('[data-ep-view]').forEach(b=>b.classList.toggle('active',b.dataset.epView===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
+function setView(v,status=''){ try{ if(view==='scanner')fecharScanner(); stFilter=status; if(view!==v)window.scrollTo({top:0,left:0,behavior:'instant'});view=v; document.getElementById('main').scrollTop=0; document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); document.querySelectorAll('[data-ep-view]').forEach(b=>b.classList.toggle('active',b.dataset.epView===v)); const sidebar=document.getElementById('sidebar'); if(sidebar)sidebar.classList.remove('open'); render(); }catch(e){console.error('Erro ao trocar de tela:',e);toast('Erro ao abrir a tela. Atualize a página e tente novamente.');} }
 document.querySelectorAll('.nav-item').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)) );
 
 function confirmModal(title, msg, onYes){
@@ -2214,7 +2216,8 @@ function grafico(periodo){
       <defs><linearGradient id="volume" x2="0" y2="1"><stop stop-color="#369bff" stop-opacity=".55"/><stop offset="1" stop-color="#369bff" stop-opacity=".02"/></linearGradient></defs>
       <path d="M0 10H600M0 71H600M0 132H600" stroke="currentColor" opacity=".22" stroke-dasharray="5 5"/>
       <polygon points="6,132 ${linha} 594,132" fill="url(#volume)"/>
-      <polyline points="${linha}" stroke="#389aff" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>
+      <defs><linearGradient id="pm-spectrum"><stop stop-color="#0cbbbd"/><stop offset=".5" stop-color="#3496ff"/><stop offset="1" stop-color="#9876ff"/></linearGradient></defs>
+    <polyline pathLength="1" points="${linha}" stroke="url(#pm-spectrum)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>
     </svg>
     <div class="dates"><span>${data(0)}</span><span>${data(Math.floor(periodo/2))}</span><span>${data(periodo-1)}</span></div>
     <input type="range" min="0" max="${periodo-1}" value="${periodo-1}" aria-label="Consultar dia do gráfico">
@@ -2303,8 +2306,9 @@ async function puxarModelos(m){
 }
 const preencher=(v,l)=>String(v||'').replace(/\{(nome|codigo|fornecedor|local|quantidade|data|id)\}/g,(_,k)=>String(k==='local'?locLabel(l.localizacao):k==='data'?new Date(l.criadoEm||Date.now()).toLocaleDateString('pt-BR'):k==='id'?l.id:(l[k]??'')));
 function barras(e,codigo){ const o={}; try{ JsBarcode(o,String(codigo),{format:'CODE128'}); }catch(x){ return []; }
-  const bits=o.encodings.map(c=>c.data).join(''), u=e.w/bits.length, out=[];
-  bits.replace(/1+/g,(r,i)=>out.push([e.x+i*u,e.y,r.length*u,e.h])); return out; }
+  const bits=o.encodings.map(c=>c.data).join(''), u=e.w/(bits.length+22), out=[];
+  if(!bits||!Number.isFinite(u)||u<=0)return [];
+  bits.replace(/1+/g,(r,i)=>out.push([e.x+(11+i)*u,e.y,r.length*u,e.h])); return out; }
 function logoSvg(e){ const w=e.w, cx=e.x+w/2;
   const t=(txt,y,f,cor)=>`<text x="${e.x}" y="${e.y+y*w}" textLength="${w}" lengthAdjust="spacingAndGlyphs" font-family="Helvetica,Arial" font-weight="700" font-size="${w*f}" fill="${cor}">${txt}</text>`;
   return `<rect x="${e.x}" y="${e.y}" width="${w}" height="${w*.48}" fill="transparent"/><polygon points="${cx},${e.y} ${cx+w*.11},${e.y+w*.055} ${cx},${e.y+w*.11} ${cx-w*.11},${e.y+w*.055}" fill="#E5252A"/>`+t('PRIME',.35,.295,'#1A3A94')+t('TRUCK CENTER',.47,.122,'#E5252A'); }
@@ -2360,7 +2364,7 @@ function desenho(md,l,selected=-1){
     if(e.t==='texto'){
       const t=studioLines(e,l);h=t.h;c=t.markup;
     }else if(e.t==='barras'){
-      c=barras(e,l.codigo).map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+corHex(e.color,'#000000')+'"/>').join('');
+      c='<rect x="'+e.x+'" y="'+e.y+'" width="'+e.w+'" height="'+e.h+'" fill="#fff"/>'+barras(e,l.codigo).map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="#000" shape-rendering="crispEdges"/>').join('');
     }else if(e.t==='logo')c=logoSvg(e);
     else if(e.t==='imagem'&&e.src)c='<image href="'+esc(e.src)+'"'+rect+' preserveAspectRatio="xMidYMid meet"/>';
     else if(e.t==='circulo')c='<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+w/2+'" ry="'+h/2+'"'+attrs+'/>';
@@ -2402,7 +2406,15 @@ async function pdfModelo(md,lista){
   const {a4,margin,gap,cols,count}=sheetPlan(md);
   if(count<1)return toast('A etiqueta não cabe no A4. Reduza as medidas ou margens.');
   if(!lista.length)return toast('Nenhuma etiqueta para exportar.');
-  if(md.els.some(e=>e.t==='barras'&&lista.some(l=>!barras(e,l.codigo).length)))return toast('Verifique os códigos de barras antes de exportar.');
+  for(const e of md.els.filter(o=>o.t==='barras')){
+    let warned=false;for(const l of lista){
+      const bars=barras(e,l.codigo);if(!bars.length)return toast('Código incompatível com CODE128: '+l.codigo);
+      if(!warned&&(e.h<7||bars.some(r=>r[2]<0.19))){
+        if(!confirm('O código '+l.codigo+' pode ficar difícil de ler. Aumente a largura ou a altura do objeto. Gerar mesmo assim?'))return;
+        warned=true;
+      }
+    }
+  }
   exportingStudio=true;
   try{
     md=cloneItem(md);
@@ -2985,7 +2997,7 @@ function renderCriar(m){
   function updatePreview(){
     m.querySelector('.pn').textContent = nome.value || 'NOME DO PRODUTO';
     m.querySelector('.pq').textContent = 'Qtd: '+(qtd.value||1);
-    try{ JsBarcode('#pv-svg', cod.value||'000000', {format:'CODE128', height:40, displayValue:true, fontSize:18, fontOptions:'bold', textMargin:3, margin:4}); }catch(e){}
+    try{ JsBarcode('#pv-svg', cod.value||'000000', {format:'CODE128', height:40, displayValue:true, fontSize:18, fontOptions:'bold', textMargin:3, width:2, margin:4,marginLeft:22,marginRight:22}); }catch(e){}
   }
   // texto sempre em MAIÚSCULAS (mantendo a posição do cursor)
   [nome,cod,forn].forEach(el=>el.addEventListener('input',()=>{
@@ -3259,7 +3271,10 @@ function layoutLabel(l,g){
   const barY=boxY+0.6, barH=Math.max(0.1,codeTop-0.6-barY);
   const o={}; let bits='';
   try{ JsBarcode(o,String(l.codigo),{format:'CODE128'}); bits=o.encodings.map(e=>e.data).join(''); }catch(e){}
-  const mw=bits?Math.min(0.65,(boxW-1.6)/(bits.length+20)):0, bx=boxX+(boxW-bits.length*mw)/2, bars=[];
+  const limit=bits?Math.min(0.65,(boxW-1.6)/(bits.length+22)):0;
+  // Preferir módulos inteiros em impressoras térmicas de 203 dpi.
+  const dot=25.4/203;
+  const mw=g.thermal&&limit>=dot*2?Math.floor(limit/dot)*dot:limit, bx=boxX+(boxW-bits.length*mw)/2, bars=[];
   for(let i=0;i<bits.length;){ if(bits[i]==='1'){ let j=i; while(bits[j]==='1') j++; bars.push([bx+i*mw,(j-i)*mw]); i=j; } else i++; }
   return {r,topH,redH,bandY,logo,nm,nameY,box:[boxX,boxY,boxW,boxH],bars,barY,barH,mw,codeText:String(l.codigo),cs,codeY};
 }
@@ -3327,7 +3342,12 @@ async function gerarPDF(){
   if(!chosen.length){ toast('Selecione ao menos uma etiqueta.'); return; }
   if(!g||!window.jspdf){ toast('Não foi possível gerar o PDF com esta configuração.'); return; }
   const doc=new window.jspdf.jsPDF({unit:'mm',format:g.thermal?[100,g.thermal]:'a4',orientation:g.thermal===50?'landscape':'portrait',compress:true});
-  paginate(chosen,g).forEach((items,pi)=>{ if(pi) doc.addPage(); drawPage(doc,items,g); });
+  const sheets=paginate(chosen,g);
+  const invalid=sheets.flat().find(i=>!i.lay.bars.length);
+  if(invalid)return toast('Não foi possível gerar as barras de '+invalid.lay.codeText+'. Confira o código.');
+  const narrow=sheets.flat().find(i=>i.lay.mw<.19||i.lay.barH<7);
+  if(narrow&&!confirm('O código '+narrow.lay.codeText+' pode ser difícil de ler. Para ampliá-lo, reduza o número de colunas ou linhas. Gerar mesmo assim?'))return;
+  sheets.forEach((items,pi)=>{ if(pi) doc.addPage(); drawPage(doc,items,g); });
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const fn=`etiquetas-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
   if(await baixar(fn,doc.output('arraybuffer'))){
@@ -3345,6 +3365,10 @@ function renderPreview(m){
   if(!chosen.length){ box.innerHTML='<div class="empty">Selecione etiquetas na lista para ver a distribuição no papel.</div>'; info.textContent=''; return; }
   const pages=paginate(chosen,g), minMw=Math.min(...pages.flat().map(i=>i.lay.mw));
   info.innerHTML=`${chosen.length} etiqueta(s) · ${pages.length} folha(s) ${g.thermal?'térmica(s)':'A4'} · ${g.cols}×${g.rows} por folha · cada etiqueta ${g.w.toFixed(1)} × ${g.h.toFixed(1)} mm`+(minMw<0.19?`<br><span style="color:var(--danger)">Atenção: algum código é longo demais para esta largura e pode não ler no leitor. Use menos colunas.</span>`:'');
+  if(!minMw){
+    info.textContent='Confira os códigos e o carregamento da biblioteca de barras. Há etiquetas sem barras válidas.';
+    m.querySelectorAll('.js-pdf').forEach(b=>b.disabled=true)
+  }else info.append(document.createTextNode(' · Imprima em tamanho real (100%).'));
   box.innerHTML=pages.map((it,i)=>`<div><div class="pgtag">Folha ${i+1} de ${pages.length}</div><div class="pg">${pageSvg(it,g)}</div></div>`).join('');
 }
 
@@ -5734,10 +5758,20 @@ body .epx :is(label,span,p,strong,b,h3,pre){color:var(--ep-fg)!important}
 
 </style>
 <template id="truck-art">
-<svg class="prime-truck-motion" viewBox="0 0 550 218" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
- <g opacity=".35" stroke-dasharray="4 6"><path d="M65 0V218M268 0V218M479 0V218M10 28H550M10 187H550M0 112H550"/></g>
- <g stroke-width="1.3"><path class="prime-road" d="M8 184h65m-44 9h102m68 0h262m12 0h68M14 167h45m-22-8h30M386 70h125m-98-10h76" opacity=".45"/>
- <g class="prime-chassis" fill="#103c83"><path d="M106 165v-37h365l27 9v24l-6 6z"/><path d="M255 137h231v14H255M317 128v-5h43l18-6h51l-3 7h-26l-4 4"/>
+<svg viewBox="0 0 550 218" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+ <g class="pm-horizon" opacity=".35" stroke="#85deff">
+ <path d="M-320 145H590M-320 153H590"/>
+ </g>
+ <g opacity=".48" stroke="#71ddff" class="pm-air"><path d="M-200 89H585" stroke-dasharray="38 65 11 68.212"/><path d="M-170 112H590" stroke-dasharray="56 34 6 86.212"/><path d="M-210 57H580" stroke-dasharray="26 156.212"/></g>
+ <g class="pm-track">
+ <path d="M0 195H550" stroke="#8edcff" opacity=".8" stroke-width="2"/>
+ <path d="M-200 203H555" stroke="#d6faff" stroke-width="3" stroke-dasharray="45 46.106"/>
+ <path d="M-240 211H555" stroke="#42cbff" stroke-width="1.4" stroke-dasharray="8 22.3687"/>
+ </g>
+ <g class="pm-truck"><g class="pm-cab">
+ <path d="M75 144L0 150V180L75 152Z" fill="#89efff" stroke="none" opacity=".2"/>
+ <g stroke-width="1.3">
+ <g fill="#103c83"><path d="M106 165v-37h365l27 9v24l-6 6z"/><path d="M255 137h231v14H255M317 128v-5h43l18-6h51l-3 7h-26l-4 4"/>
  <path d="M248 113V53h13v67m-4-68V23l9-8h6v8l-7 6v89M269 125V77h9v48"/>
  <path d="M70 146l2-46 17-59 6-6 41-13h86l23 15 3 91-10 9h-42l-22 35H87l-18-9z" fill="#15509f" stroke-width="2"/>
  <path d="M72 99h105l9-56H89z" fill="#092657"/><path d="M76 94h97l8-47H92zM71 103h106l-1 6H72M78 99l23-11h24M125 99l25-11h18"/>
@@ -5746,30 +5780,61 @@ body .epx :is(label,span,p,strong,b,h3,pre){color:var(--ep-fg)!important}
  <path d="M192 93h22l19-10v38h-31l-13 9zM222 98h8M238 51l6-5v74l-6 4"/>
  <path d="M72 110h104v28H71zM79 114h89l-4 19H80z" fill="#082655"/>
  <path d="M81 118h85m-85 5h84m-83 5h82M71 140h103l-6 21H73zM92 144h62l-3 14H94zM98 149h51m-51 4h51"/>
- <path d="M72 144l16 2 2 8-18-2zM170 144l-12 2-3 8 13-2z" fill="#d8eeff"/>
+ <path d="M72 144l16 2 2 8-18-2zM170 144l-12 2-3 8 13-2z" fill="#f1ffff" class="pm-lamps"/>
  <path d="M65 165l100 1 9-8 4-18 20-14h44l6 12h-37l-16 36H75l-10-4zM68 169h100m18-26h11m-14 6h10m-12 6h9"/>
  <path d="M85 63H69v16h9V67m102-5h13v23h-10V66M99 47L81 86m30-39L92 86" opacity=".75"/>
  <rect x="254" y="139" width="79" height="31" rx="6"/><path d="M266 140v29m5 0v-29m44 0v29m5 0v-29M337 166l7-29 10-6h113l12 5 9 25"/>
  <path d="M85 174q5 20 18 20h12q12-1 14-20m33 0q6 20 20 20h29m175 0h-16q-14 0-20-18m94 18h-16q-15-1-20-18" fill="#082655"/>
  </g></g>
- <g class="p-wheels"></g><path class="prime-speed" d="M485 90h45m-35 12h42m-22 12h32" />
+ <path d="M471 141h16v7h-16z" fill="#ff4856" stroke="#ff7b70"/>
  <path d="M89 108h69M245 132h73m115-1h28" stroke="#ff515c" stroke-width="3"/>
  <path d="M101 34h15m10 0h15m10 0h15" stroke="#e1f5ff" stroke-width="2.5"/>
- <path d="M47 27h12m-6-6v12m426 65h12m-6-6v12M15 122h12m-6-6v12" stroke-width="1.8"/>
+ <path d="M79 104h94M207 94l24-12" stroke="#46e4ff" stroke-width="2"/>
+ </g><g class="p-wheels"></g></g>
 </svg></template>
 <script>
 (()=>{
  const t=document.querySelector('#truck-art').content;
- for(const x of [218,380,447])t.querySelector('.p-wheels').insertAdjacentHTML('beforeend','<g transform="translate('+x+' 165)" stroke-width="1.5"><circle r="29" fill="#072351"/><circle r="24"/><g><circle r="16" fill="#1858aa"/><circle r="11"/><circle r="5"/><path d="M0 -15V-7M15 0H7M0 15V7M-15 0H-7" stroke="#a5d8ff" stroke-width="2"/><circle r="8" stroke-dasharray="1 5"/></g></g>');
+ const page=document.documentElement;
+ try{page.classList.toggle('pm-pause',localStorage.getItem('prime.motion')==='pause')}catch{}
+ function switchMotion(){
+   const paused=page.classList.toggle('pm-pause');
+   try{localStorage.setItem('prime.motion',paused?'pause':'play')}catch{}
+   document.querySelectorAll('.pm-toggle').forEach(showState)
+ }
+ function showState(b){
+   const paused=page.classList.contains('pm-pause');
+   b.title=paused?'Retomar animações':'Pausar animações';b.setAttribute('aria-label',b.title);
+   b.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="'+(paused?'M4 2L14 8 4 14Z':'M3 2h4v12H3zm6 0h4v12H9z')+'"/></svg>'
+ }
+ window.primeMotionButton=parent=>{
+   const b=document.createElement('button');b.type='button';b.className='pm-toggle';showState(b);b.onclick=switchMotion;parent.append(b)
+ };
+ document.addEventListener('pointerdown',ev=>{
+   if(ev.button!==0||matchMedia('(prefers-reduced-motion: reduce)').matches||page.classList.contains('pm-pause'))return;
+   const button=ev.target.closest('#sidebar .nav-item,#p-tools button,#main .btn,#ep-bottom-nav button,#etai-open,#auth .btn');
+   if(!button||button.disabled)return;
+   const dot=document.createElement('i');dot.className='pm-tap';dot.style.left=ev.clientX+'px';dot.style.top=ev.clientY+'px';document.body.append(dot);setTimeout(()=>dot.remove(),480)
+ },{passive:true});
+ const skyline='<path fill="#102f65" d="M0 145v-40h18V83h6v22h22V70h25v51h15V92l35-17v16l33-16v38h12V59h10v54h13V94h31V81h18v40h12v24z"/><path d="M53 80h12m-12 9h12m-12 9h12m27 8h11m6 0h12m6 0h13m60 2h12m-12 8h12" stroke="#5bf6ff" stroke-width="3"/><path d="M170 51v-2m-112 16v-3" stroke="#ff807f" stroke-width="3"/>';
+ for(const offset of [-250,0,250,500])t.querySelector('.pm-horizon').insertAdjacentHTML('beforeend','<g transform="translate('+offset+' 0)">'+skyline+'</g>');
+ for(const x of [218,380,447])t.querySelector('.p-wheels').insertAdjacentHTML('beforeend','<g transform="translate('+x+' 165)" stroke-width="1.5"><circle r="29" fill="#072351"/><circle r="24" stroke="#466d9f"/><g class="pm-wheel"><circle r="26" stroke-dasharray="3 7.21" stroke="#7399c8"/><circle r="18" fill="#174897"/><circle r="14" fill="#092c65"/><path d="M0-15V15M13-7.5L-13 7.5M13 7.5L-13-7.5" stroke="#8deaff" stroke-width="3"/><circle r="6" fill="#1d60a8"/><path d="M-12-17Q-5-22 2-21" stroke="#fff" stroke-width="2.5"/></g></g>');
  const auth=document.createElement('aside');auth.className='p-welcome';
- auth.innerHTML='<div class="p-index">PRIME TRUCK CENTER</div><h1>Etiqueta<span> Pro</span></h1><p>Cadastro, organização e impressão de etiquetas.</p>';auth.append(t.cloneNode(true));document.querySelector('#auth').prepend(auth);
+ auth.innerHTML='<div class="p-index">PRIME TRUCK CENTER</div><h1>Etiqueta<span> Pro</span></h1><p>Cadastro, organização e impressão de etiquetas.</p>';auth.append(t.cloneNode(true));window.primeMotionButton(auth);document.querySelector('#auth').prepend(auth);
  const form=document.querySelector('#auth-form .auth-sub');form.textContent='Acesse sua conta';
  const clock=()=>{const now=new Date(),d=document.querySelector('#p-time');if(d)d.textContent=now.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',timeZone:'America/Fortaleza'})+'   ·   '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Fortaleza'})};
  setInterval(clock,10000);window.primeTime=clock;
  const side=document.querySelector('#sidebar');
  for(const item of side.querySelectorAll('.nav-item')){item.title=item.textContent.trim();item.setAttribute('aria-label',item.title)}
+ side.addEventListener('focusin',ev=>{
+   if(innerWidth>860&&ev.target.closest('.nav-item'))ev.target.scrollIntoView({block:'nearest',inline:'nearest'})
+ });
  const indicator=document.createElement('i');indicator.id='p-line';side.append(indicator);
- function position(){const active=side.querySelector('.nav-item.active');if(active)indicator.style.transform='translateY('+(active.offsetTop+active.offsetHeight/2-12)+'px)'}
+ function position(){
+   const active=side.querySelector('.nav-item.active');if(!active)return;
+   const tone=getComputedStyle(active).getPropertyValue('--nav-tone').trim()||'#388cff';
+   indicator.style.color=tone;document.querySelector('#app').style.setProperty('--pm-accent',tone);
+   indicator.style.transform='translateY('+(active.offsetTop+active.offsetHeight/2-12)+'px)'}
  new MutationObserver(position).observe(side,{attributes:true,subtree:true,attributeFilter:['class']});
  new ResizeObserver(position).observe(side);position();
  const bar=document.createElement('div');bar.id='p-busy';document.body.append(bar);
@@ -6006,23 +6071,6 @@ html:root body #app #main .ep-status-legend{min-width:106px!important}
 }
 
 </style>
-<style id="prime-road-motion">
-@keyframes primeRoad{from{transform:translateX(-24px)}to{transform:translateX(24px)}}
-@keyframes primeRide{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes primeWheel{to{transform:rotate(-360deg)}}
-@keyframes primeColor{0%,100%{opacity:.35}50%{opacity:.85}}
-svg.prime-truck-motion{overflow:hidden}
-.prime-truck-motion .prime-road{animation:primeRoad .55s linear infinite}
-.prime-truck-motion .prime-chassis{animation:primeRide .55s ease-in-out infinite}
-.prime-truck-motion .p-wheels>g>g{animation:primeWheel .7s linear infinite;transform-origin:0 0}
-.prime-truck-motion .prime-speed{animation:primeRoad .7s linear infinite;stroke:#56caff;stroke-width:2;opacity:.7}
-#app #main .dash-kpi:nth-child(1){border-top:3px solid #438bff!important}
-#app #main .dash-kpi:nth-child(2){border-top:3px solid #20bfa5!important}
-#app #main .dash-kpi:nth-child(3){border-top:3px solid #f5a742!important}
-#app #main .dash-kpi:nth-child(4){border-top:3px solid #f05279!important}
-#sidebar .nav-item.active{box-shadow:inset 3px 0 #62c7ff,0 3px 18px #3388ff22!important}
-@media(prefers-reduced-motion:reduce),print{.prime-truck-motion *{animation:none!important}}
-</style>
 <style id="prime-sidebar-spectrum">
 #app nav#sidebar .nav-item[data-view="dashboard"]{--nav-tone:#64aaff}
 #app nav#sidebar .nav-item[data-view="criar"]{--nav-tone:#43dfae}
@@ -6042,6 +6090,79 @@ html body #app nav#sidebar .nav-item[data-view].active{background:linear-gradien
 html body #app nav#sidebar .nav-item[data-view]:active{transform:scale(.96)!important}
 html body #app nav#sidebar .nav-item[data-view]:focus-visible{outline:2px solid var(--nav-tone);outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){html body #app nav#sidebar .nav-item[data-view],html body #app nav#sidebar .nav-item[data-view] .ep-nav-icon{animation:none!important;transition:none!important;transform:none!important}}
+</style>
+<style id="prime-motion">
+/* A estrada avança o perímetro de um pneu (r=29) por volta. */
+svg.prime-truck-motion{overflow:hidden;--travel:1.18s}
+.pm-truck,.pm-cab,.pm-horizon,.pm-wheel{transform-origin:0 0;transform-box:view-box}
+.pm-wheel{transform-box:fill-box;transform-origin:center}
+.pm-lamps{filter:drop-shadow(0 0 3px #b8ffff)}
+#auth .p-welcome .pm-toggle,#app #main .desk .pm-toggle{position:absolute!important;inset:auto 10px 9px auto!important;background:#06295cb3!important;color:white!important;border:1px solid #a8dcff66!important;display:grid!important;place-items:center;padding:0!important;border-radius:50%!important;width:29px!important;min-width:0!important;height:29px!important;min-height:0!important;cursor:pointer;z-index:1}
+#auth .p-welcome .pm-toggle svg,#app #main .desk .pm-toggle svg{width:14px;height:14px;margin:0;color:inherit}
+#auth .p-welcome .pm-toggle{bottom:-19px!important;right:-8px!important}
+#app #main .desk .pm-toggle:hover,#auth .p-welcome .pm-toggle:hover{background:#155fd7!important}
+html body #app #main .desk{background:radial-gradient(ellipse at 80% 120%,#02c9da77,transparent 43%),linear-gradient(114deg,#102859 4%,#144896 58%,#4935a0)!important}
+html body #app #main .np-metrics .np-metric{background:linear-gradient(125deg,color-mix(in srgb,var(--ink) 17%,var(--pc)),var(--pc) 91%)!important;border-color:color-mix(in srgb,var(--ink) 36%,var(--pb))!important;overflow:hidden}
+html body #app #main .np-metrics .np-metric:after{display:block!important;content:'';position:absolute;inset:auto 15px 0!important;height:3px!important;width:auto!important;background:linear-gradient(90deg,var(--ink),transparent)!important;opacity:.9!important;border-radius:9px;pointer-events:none;transform-origin:left;filter:none!important}
+html body #app #main .np-metrics .np-metric:hover{border-color:var(--ink)!important;box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 17%,transparent)!important}
+html body #app #main .np-metrics .np-metric .np-metric-top i{background:var(--ink)!important;color:#081831!important}
+html body #app #main .epgrid>div:nth-child(1){--ep-tint:color-mix(in srgb,#2889ff 35%,var(--ep-soft))}
+html body #app #main .epgrid>div:nth-child(2){--ep-tint:color-mix(in srgb,#0dc496 32%,var(--ep-soft))}
+html body #app #main .epgrid>div:nth-child(3){--ep-tint:color-mix(in srgb,#a076fa 35%,var(--ep-soft))}
+html body #app #main .epgrid>div button{transition:filter .24s,translate .24s}
+html body #app #main .epgrid>div button:hover{filter:brightness(1.08);translate:2px}
+html body #app #sidebar .nav-item[data-view].active .ep-nav-icon{scale:1.08}
+html body #app #sidebar .nav-item[data-view]{transition:background-color .25s,transform .22s,filter .2s!important}
+html body #app #sidebar .nav-item[data-view] .ep-nav-icon{transition:scale .22s,rotate .22s!important}
+html body #app nav#sidebar #p-line{box-shadow:0 0 10px currentColor;background:currentColor}
+html body #app nav#sidebar.sidebar{scrollbar-gutter:stable;overscroll-behavior:contain}
+html body #app.ep-sidebar-collapsed nav#sidebar.sidebar{scrollbar-gutter:auto}
+html body #app #main .hd{border-left:4px solid var(--pm-accent,#388cff)!important}
+html body #app #p-tools .p-avatar{box-shadow:0 0 0 2px var(--pm-accent,#388cff)!important}
+@keyframes pmRoad{to{transform:translateX(182.212px)}}
+@keyframes pmCity{to{transform:translateX(250px)}}
+@keyframes pmSpin{to{transform:rotate(-1turn)}}
+@keyframes pmRide{0%,100%{transform:translateY(0)}22%{transform:translateY(-1.5px)}48%{transform:translateY(.3px)}72%{transform:translateY(-.6px)}}
+@keyframes pmDrive{0%,100%{transform:translateX(6px)}50%{transform:translateX(-7px)}}
+@keyframes pmOn{from{opacity:.1;translate:0 15px;scale:.98}to{opacity:1;translate:0;scale:1}}
+@keyframes pmWheelIn{from{rotate:-85deg;scale:.64;opacity:.15}to{rotate:0deg;scale:1;opacity:1}}
+@keyframes pmDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pmWidth{from{scale:0 1}to{scale:1}}
+@keyframes pmIn{0%{scale:.8;rotate:-12deg}70%{scale:1.17;rotate:6deg}100%{scale:1;rotate:0deg}}
+@keyframes pmTap{from{scale:.25;opacity:.8}to{scale:1.5;opacity:0}}
+@keyframes pmGlow{50%{filter:brightness(1.2)}}
+@keyframes pmShift{to{background-position:100% 50%}}
+@media screen and (prefers-reduced-motion:no-preference){
+ .pm-track,.pm-air{animation:pmRoad var(--travel) infinite linear}
+ .pm-horizon{animation:pmCity 7.8s linear infinite}
+ .pm-wheel{animation:pmSpin var(--travel) infinite linear}
+ .pm-truck{animation:pmDrive 7.2s ease-in-out infinite}
+ .pm-cab{animation:pmRide 1.24s ease-in-out infinite}
+ #app #main.pm-enter .np-metric{animation:pmOn .49s cubic-bezier(.2,.72,.2,1) backwards!important}
+ #app #main.pm-enter .np-metric:nth-child(2){animation-delay:70ms!important}
+ #app #main.pm-enter .np-metric:nth-child(3){animation-delay:140ms!important}
+ #app #main.pm-enter .np-metric:nth-child(4){animation-delay:210ms!important}
+ #app #main.pm-enter .np-metric:after,#main.pm-enter .np-progress-track i{animation:pmWidth .78s .23s ease-out backwards;transform-origin:left}
+ #app #main.pm-enter .ep-status-donut{animation:pmWheelIn .8s .14s cubic-bezier(.2,.8,.2,1) backwards}
+ #app #main .trend svg{animation:none}
+ #app #main .trend svg polyline{stroke-dasharray:1;animation:pmDraw .94s ease-out backwards}
+ #app #main .trend svg polygon{animation:pmOn .6s .26s ease backwards}
+ #app #main .np-metric:hover .np-metric-top i,#app #p-tools button:hover svg,#ep-bottom-nav button.active svg{animation:pmIn .42s ease-out!important}
+ html body #app #sidebar .nav-item[data-view]:hover .ep-nav-icon{scale:1.16;rotate:-7deg}
+ html body #app #sidebar .nav-item[data-view].active{animation:pmGlow 3s ease-in-out infinite!important}
+ #auth.show .p-welcome h1,#auth.show .p-welcome p,#etai-panel .ea-log p:not(.p-thinking){animation:pmOn .45s ease-out backwards}
+ #auth.show .p-welcome p{animation-delay:.12s}
+ html body #etai-open{background:linear-gradient(112deg,#0959c8,#5633bf,#1260b8) 0% 50%/230% 100%!important;animation:pmShift 4s alternate infinite ease-in-out}
+ .pm-tap{position:fixed;pointer-events:none;z-index:13000;border:2px solid #80d7ff;border-radius:50%;width:34px;height:34px;margin:-17px;animation:pmTap .43s ease-out forwards}
+}
+html.pm-pause :is(#auth,#app,#etai-panel,#etai-open,dialog.epx,#p-busy),html.pm-pause :is(#auth,#app,#etai-panel,dialog.epx) *{animation-play-state:paused!important}
+html.pm-pause :is(#app,#auth,#etai-panel,dialog.epx) :not(.pm-truck,.pm-wheel,.pm-track,.pm-cab,.pm-air,.pm-horizon){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce),print{
+ html body #app #main .desk .pm-toggle,html body #auth .p-welcome .pm-toggle{display:none!important}
+ html body :is(#auth,#app,#etai-panel,#etai-open,#p-busy),html body :is(#auth,#app,#etai-panel) *{animation:none!important;transition:none!important}
+}
+@media(max-width:600px){html body #app #main .desk .pm-toggle{bottom:4px!important;right:5px!important;width:25px!important;height:25px!important}}
+
 </style>
 </body>
 </html>
