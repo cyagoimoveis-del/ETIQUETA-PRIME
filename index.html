@@ -2126,16 +2126,42 @@ async function abrirScanner(target='modal'){
     if(useNative){detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','upc_a','upc_e','itf','codabar']});}
     else{st.textContent='Carregando leitor…';await carregarZXing();reader=new ZXing.BrowserMultiFormatReader();}
 
+    if(!ativo)return;
+    const holdMs=2000;
+    const prompt='Mantenha um código na moldura por 2 segundos.';
+    let candidate='',since=0,lastSeen=0,missed=false;
+    st.textContent=prompt;
     const tick=async()=>{
       if(!ativo||lido||(inline?view!=='scanner':!modal.classList.contains('show')))return;
+      let code='',multiple=false;
       try{
         const recorte=criarRecorteLeitor(video);
-        if(recorte){
-          if(detector){const encontrados=await detector.detect(recorte);if(encontrados?.length){done(encontrados[0].rawValue);return;}}
-          else if(reader){try{const resultado=reader.decodeFromCanvas(recorte);if(resultado){done(resultado.getText());return;}}catch(e){}}
+        if(recorte && !document.hidden){
+          if(detector){
+            const results=await detector.detect(recorte);
+            multiple=results.length>1;
+            if(results.length===1)code=results[0].rawValue.trim();
+          }else if(reader){
+            code=reader.decodeFromCanvas(recorte)?.getText()?.trim()||'';
+          }
         }
       }catch(e){}
-      if(ativo&&!lido)timer=setTimeout(tick,180);
+      if(!ativo||lido)return;
+      const now=performance.now();
+      // Tolera uma falha breve de foco, sem confirmar durante a falha.
+      if(multiple||document.hidden||now-lastSeen>650||(!code&&missed))candidate='';
+      if(code&&!document.hidden){
+        if(candidate!==code){candidate=code;since=now;}
+        lastSeen=now;
+        missed=false;
+        const remaining=holdMs-(now-since);
+        if(remaining<=0){done(code);return;}
+        st.textContent='Mantenha o código na moldura… '+(Math.ceil(remaining/100)/10).toFixed(1).replace('.',',')+' s';
+      }else{
+        missed=true;
+        if(!candidate)st.textContent=multiple?'Enquadre apenas um código por vez.':prompt;
+      }
+      timer=setTimeout(tick,180);
     };
     tick();
   }catch(e){
@@ -3455,7 +3481,7 @@ function renderScanner(m){
       </div>
       <aside class="scanner-instructions">
         <span>COMO USAR</span><h2>Leitura precisa</h2>
-        <ol><li><b>Permita a câmera</b><small>Autorize o acesso quando o navegador solicitar.</small></li><li><b>Enquadre o código</b><small>Mantenha as barras dentro da moldura azul. A área externa não participa da leitura.</small></li><li><b>Aguarde a identificação</b><small>Ao reconhecer o código, o sistema abrirá a planilha com o produto localizado.</small></li></ol>
+        <ol><li><b>Permita a câmera</b><small>Autorize o acesso quando o navegador solicitar.</small></li><li><b>Enquadre o código</b><small>Mantenha as barras dentro da moldura azul. A área externa não participa da leitura.</small></li><li><b>Aguarde a identificação</b><small>Mantenha o código na moldura por 2 segundos. Depois, confirme para localizar o produto na planilha.</small></li></ol>
         <div class="scanner-tip"><b>Dica</b><p>Afaste ou aproxime o aparelho até o código ficar nítido e bem iluminado.</p></div>
       </aside>
     </section>`;
